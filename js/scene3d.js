@@ -991,9 +991,9 @@
     this.outfitMeshes = {};
     // 1. Yellow Raincoat (fit_rain)
     var rainMat = new THREE.MeshStandardMaterial({ color: 0xE8C428, roughness: 0.36, metalness: 0.05 });
-    var rainCoat = new THREE.Mesh(new THREE.CylinderGeometry(0.168, 0.205, 0.44, 12), rainMat);
-    rainCoat.scale.set(0.90, 1.0, 1.05);
-    rainCoat.position.set(0, 0.54, -0.05);
+    var rainCoat = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.23, 0.46, 12), rainMat);
+    rainCoat.scale.set(0.96, 1.0, 1.12);
+    rainCoat.position.set(0, 0.51, -0.01);
     rainCoat.rotation.x = 0.44;
     rainCoat.visible = false;
     this.charBody.add(rainCoat);
@@ -1011,9 +1011,9 @@
 
     // 3. Cream Cable-Knit Sweater (fit_sweater)
     var sweaterMat = new THREE.MeshStandardMaterial({ color: 0xEFE5CE, roughness: 0.94 });
-    var sweater = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.202, 0.42, 12), sweaterMat);
-    sweater.scale.set(0.90, 1.0, 1.05);
-    sweater.position.set(0, 0.54, -0.05);
+    var sweater = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.228, 0.44, 12), sweaterMat);
+    sweater.scale.set(0.96, 1.0, 1.12);
+    sweater.position.set(0, 0.51, -0.01);
     sweater.rotation.x = 0.44;
     sweater.visible = false;
     this.charBody.add(sweater);
