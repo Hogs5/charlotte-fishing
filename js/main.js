@@ -20,7 +20,7 @@
   catchFishCtx.imageSmoothingEnabled = true;
 
   var save = FishDB.loadSave();
-  var scene3d = new global.Scene3DEngine(canvas);
+  var scene3d = new global.Boat2DPixelEngine(canvas);
 
   // DOM Elements
   var tabBoat = document.getElementById("tabBoat");
@@ -100,10 +100,9 @@
   }
 
   function lureWorldPos() {
-    if (scene3d && scene3d.lureGroup) {
-      return scene3d.lureGroup.position;
-    }
-    return { x: state.boat.x * 0.65, y: 0, z: state.boat.y * 0.65 - 6 };
+    var dir = state.boat.facing || 1;
+    var castFrac = state.bb ? Math.max(0.1, Math.min(1, (298 - state.bb.lureY) / 206)) : 0.45;
+    return { x: state.boat.x + dir * (36 + castFrac * 110), y: 0, z: 0 };
   }
 
   function petCharlotte(fromShack) {
@@ -197,8 +196,8 @@
     state.input.primary = false;
     Modes.toggleAnchor(state.boat);
     AudioSFX.playBoatSplash();
-    scene3d.spawnRipple(state.boat.x * 0.65, state.boat.y * 0.65, 5.2, 0xCBD5D6, 1.6);
-    scene3d.spawnSplash(state.boat.x * 0.65, 0.1, state.boat.y * 0.65 - 1.5, 10);
+    scene3d.spawnRipple(state.boat.x, 0, 5.2, 0xCBD5D6, 1.6);
+    scene3d.spawnSplash(state.boat.x + (state.boat.facing || 1) * 20, 0, 0, 10);
     vibrate(30);
     syncUI();
   }
@@ -374,49 +373,53 @@
     var h = minimapCanvas.height;
     miniCtx.clearRect(0, 0, w, h);
 
-    // Dark overcast lake water background
-    miniCtx.fillStyle = "#16262E";
-    miniCtx.fillRect(0, 0, w, h);
+    // Twilight sky + water split backdrop
+    miniCtx.fillStyle = "#17253B";
+    miniCtx.fillRect(0, 0, w, h * 0.52);
+    miniCtx.fillStyle = "#102030";
+    miniCtx.fillRect(0, h * 0.52, w, h * 0.48);
 
-    // Shoreline border
-    miniCtx.strokeStyle = "#3B524A";
-    miniCtx.lineWidth = 3;
-    miniCtx.strokeRect(3, 3, w - 6, h - 6);
+    // Horizon waterline
+    miniCtx.strokeStyle = "rgba(244, 198, 126, 0.45)";
+    miniCtx.lineWidth = 1;
+    miniCtx.beginPath();
+    miniCtx.moveTo(6, h * 0.52);
+    miniCtx.lineTo(w - 6, h * 0.52);
+    miniCtx.stroke();
 
-    function mapX(wx) { return ((wx + 240) / 480) * (w - 12) + 6; }
-    function mapY(wy) { return ((wy + 500) / 565) * (h - 12) + 6; }
+    var minX = Modes.BOUNDS.minX;
+    var maxX = Modes.BOUNDS.maxX;
+    function mapX(wx) { return ((wx - minX) / (maxX - minX)) * (w - 18) + 9; }
 
-    // 5 Jordan Lake Cove Hotspots
-    var spots = FishDB.LAKE_SPOTS;
+    // 5 Coastal Cove Buoys
+    var spots = Modes.COAST_SPOTS;
     for (var i = 0; i < spots.length; i++) {
       var sp = spots[i];
-      var sx = mapX(sp.x);
-      var sy = mapY(sp.y);
+      var sx = mapX(sp.coastX);
       var active = state.boat.nearestSpot && state.boat.nearestSpot.id === sp.id && state.boat.inHotspot;
       miniCtx.beginPath();
-      miniCtx.arc(sx, sy, active ? 6.5 : 4.5, 0, Math.PI * 2);
-      miniCtx.fillStyle = active ? "rgba(94, 234, 212, 0.35)" : "rgba(255, 179, 71, 0.25)";
+      miniCtx.arc(sx, h * 0.52, active ? 4.2 : 2.8, 0, Math.PI * 2);
+      miniCtx.fillStyle = active ? "rgba(94, 234, 212, 0.4)" : "rgba(255, 179, 71, 0.3)";
       miniCtx.fill();
       miniCtx.strokeStyle = active ? "#5EEAD4" : "#FFB347";
-      miniCtx.lineWidth = 1.3;
+      miniCtx.lineWidth = 1.2;
       miniCtx.stroke();
     }
 
-    // Boat heading triangle
+    // Skiff position marker facing left or right
     var bx = mapX(state.boat.x);
-    var by = mapY(state.boat.y);
+    var dir = state.boat.facing || 1;
     miniCtx.save();
-    miniCtx.translate(bx, by);
-    miniCtx.rotate(state.boat.angle);
+    miniCtx.translate(bx, h * 0.52);
     miniCtx.beginPath();
-    miniCtx.moveTo(0, -6);
-    miniCtx.lineTo(4.2, 5);
-    miniCtx.lineTo(-4.2, 5);
+    miniCtx.moveTo(dir * 5.5, 0);
+    miniCtx.lineTo(-dir * 4, -3.8);
+    miniCtx.lineTo(-dir * 4, 3.8);
     miniCtx.closePath();
     miniCtx.fillStyle = "#FF4DA6";
     miniCtx.fill();
     miniCtx.strokeStyle = "#FFFFFF";
-    miniCtx.lineWidth = 1;
+    miniCtx.lineWidth = 0.9;
     miniCtx.stroke();
     miniCtx.restore();
   }

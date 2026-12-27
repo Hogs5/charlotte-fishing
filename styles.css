@@ -167,6 +167,8 @@ html, body {
   display: block;
   cursor: pointer;
   touch-action: none;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
 }
 
 /* HUD Overlays */
@@ -223,9 +225,9 @@ html, body {
 }
 
 .hud-minimap-wrap {
-  width: 86px;
-  height: 86px;
-  border-radius: 10px;
+  width: 136px;
+  height: 36px;
+  border-radius: 8px;
   overflow: hidden;
   background: rgba(14, 23, 28, 0.82);
   border: 1.5px solid var(--brass-mid);
@@ -831,7 +833,7 @@ html, body {
     padding: 14px 12px;
   }
   .hud-minimap-wrap {
-    width: 108px;
-    height: 108px;
+    width: 156px;
+    height: 40px;
   }
 }
