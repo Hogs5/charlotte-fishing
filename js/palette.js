@@ -131,7 +131,40 @@
     ui_brass0: hex555("#785018"),
     ui_brass1: hex555("#C89838"),
     ui_brass2: hex555("#F8D878"),
-    ui_slot:   hex555("#283058")
+    ui_slot:   hex555("#283058"),
+
+    // Artsy Overcast 3rd-Person Jordan Lake & Cozy Shack Palette
+    ov_sky_0:       "#788085",
+    ov_sky_1:       "#8F9699",
+    ov_sky_2:       "#A5ACAB",
+    ov_mist:        "#B8BDBB",
+    ov_pine_0:      "#1D2620",
+    ov_pine_1:      "#2B362E",
+    ov_pine_2:      "#3B4A3F",
+    ov_wat_deep:    "#1B2C33",
+    ov_wat_mid:     "#2C444D",
+    ov_wat_sheen:   "#5A6F73",
+    ov_wake:        "#CBD5D6",
+    ov_stump_0:     "#241D17",
+    ov_stump_1:     "#3B3128",
+    ov_stump_2:     "#54473A",
+    boat_red_0:     "#541E1C",
+    boat_red_1:     "#7E2E2B",
+    boat_red_2:     "#9C433F",
+    boat_crm:       "#C8BEA8",
+    boat_carpet:    "#4E514F",
+    boat_carpet_hi: "#636764",
+    char_pink:      "#D9528A",
+    hoodie_0:       "#343A3B",
+    hoodie_1:       "#4B5254",
+    hoodie_2:       "#626A6C",
+    shack_wd_0:     "#1E1510",
+    shack_wd_1:     "#322319",
+    shack_wd_2:     "#4A3425",
+    shack_wd_3:     "#664834",
+    shack_lamp:     "#F2B653",
+    shack_glow:     "#C9822B",
+    shack_ember:    "#E85D2A"
   };
 
   var BAYER4 = [
@@ -301,6 +334,7 @@
     ".": ["0","0","0","0","1"],
     ",": ["0","0","0","1","1"],
     "-": ["000","000","111","000","000"],
+    "$": ["011","110","010","011","110"],
     "+": ["000","010","111","010","000"],
     "/": ["001","001","010","100","100"],
     "'": ["1","1","0","0","0"],
@@ -347,6 +381,25 @@
     }
   }
 
+
+  function drawText(ctx, text, x, y, col, scale, align) {
+    var s = scale || 1;
+    var w = measurePxText(text, s);
+    var dx = x;
+    if (align === "center") dx = Math.round(x - w / 2);
+    else if (align === "right") dx = Math.round(x - w);
+    drawPxText(ctx, text, dx, y, col, s, "out_char");
+  }
+
+  function drawHeart(ctx, x, y, col) {
+    var cx = Math.round(x), cy = Math.round(y);
+    rect(ctx, cx - 3, cy - 2, 2, 2, col || "char_pink");
+    rect(ctx, cx + 1, cy - 2, 2, 2, col || "char_pink");
+    rect(ctx, cx - 3, cy, 6, 2, col || "char_pink");
+    rect(ctx, cx - 2, cy + 2, 4, 1, col || "char_pink");
+    rect(ctx, cx - 1, cy + 3, 2, 1, col || "char_pink");
+  }
+
   global.GBA = {
     PAL: PAL,
     hex555: hex555,
@@ -360,6 +413,8 @@
     fillGbaBandedSky: fillGbaBandedSky,
     drawBeveledFrame: drawBeveledFrame,
     measurePxText: measurePxText,
-    drawPxText: drawPxText
+    drawPxText: drawPxText,
+    drawText: drawText,
+    drawHeart: drawHeart
   };
 })(window);

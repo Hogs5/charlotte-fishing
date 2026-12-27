@@ -3,53 +3,66 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#101828" />
-  <title>Charlotte &amp; the Creek — GBA Fishing</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23182040'/%3E%3Crect x='3' y='5' width='10' height='6' fill='%23F0B860'/%3E%3Crect x='2' y='7' width='3' height='3' fill='%23303038'/%3E%3Crect x='5' y='10' width='6' height='2' fill='%23F838A0'/%3E%3C/svg%3E" />
+  <meta name="theme-color" content="#141E22" />
+  <title>Charlotte Fishing — Jordan Lake, NC</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%231B2C33'/%3E%3Crect x='3' y='5' width='10' height='6' fill='%23D89848'/%3E%3Crect x='2' y='7' width='3' height='3' fill='%23303038'/%3E%3Crect x='5' y='10' width='6' height='2' fill='%23D9528A'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <div id="app">
-    <header class="gba-topbar" aria-label="Mode Navigation">
-      <button class="gba-tab active" data-mode="creek" id="tabCreek" title="Daytime Creek (1)">CREEK</button>
-      <button class="gba-tab" data-mode="dock" id="tabDock" title="Sunset Dock (2)">DOCK</button>
-      <button class="gba-tab" data-mode="boat" id="tabBoat" title="Mode 7 Boat Ride (3)">BOAT</button>
-      <button class="gba-tab" data-mode="trail" id="tabTrail" title="Woods Trail Walk (4)">TRAIL</button>
+    <header class="gba-topbar" aria-label="Navigation">
+      <button class="gba-tab active" id="tabBoat" title="3rd-Person Jordan Lake Boat">BOAT</button>
+      <button class="gba-tab gba-tab-shack" id="btnShack" title="Cozy Shack & Upgrades (S)">SHACK</button>
       <button class="gba-tab gba-tab-album" id="btnAlbum" title="Polaroid Trophy Album (P)">ALBUM</button>
+      <div class="gba-cash-pill" id="cashPill" title="Fishing Cash">$25</div>
       <button class="gba-tab gba-tab-sfx" id="btnSfx" title="Toggle Retro SFX (M)">SFX:ON</button>
     </header>
 
     <main class="stage-wrap">
       <div class="gba-bezel">
-        <canvas id="gameCanvas" width="240" height="400" aria-label="Charlotte and the Creek GBA Game Canvas"></canvas>
+        <canvas id="gameCanvas" width="240" height="400" aria-label="Charlotte Fishing Jordan Lake Canvas"></canvas>
       </div>
     </main>
 
     <footer class="gba-controls" aria-label="Game Controls">
-      <div class="ctrl-row" id="ctrlFishing">
-        <button class="gba-btn gba-btn-secondary" id="btnBall" title="Toss Yellow Softball (B)">
-          <span class="btn-icon">●</span> BALL
-        </button>
-        <button class="gba-btn gba-btn-primary" id="btnPrimary" title="Cast / Hook / Reel (Space)">
-          HOLD: CAST
-        </button>
-        <button class="gba-btn gba-btn-secondary" id="btnTreat" title="Give Charlotte a Treat (T)">
-          <span class="btn-icon">♥</span> TREAT
-        </button>
-      </div>
-
-      <div class="ctrl-row hidden" id="ctrlBoat">
+      <!-- Cruising Controls -->
+      <div class="ctrl-row" id="ctrlBoat">
         <button class="gba-btn gba-btn-steer" id="btnBoatLeft" title="Steer Left (A / Left)">◀ LEFT</button>
-        <button class="gba-btn gba-btn-primary" id="btnBoatAnchor" title="Drop Anchor (Space)">ANCHOR</button>
+        <button class="gba-btn gba-btn-primary" id="btnBoatAnchor" title="Drop Anchor & Fish (Space)">ANCHOR</button>
         <button class="gba-btn gba-btn-steer" id="btnBoatRight" title="Steer Right (D / Right)">RIGHT ▶</button>
       </div>
 
-      <div class="ctrl-row hidden" id="ctrlTrail">
-        <button class="gba-btn gba-btn-secondary" id="btnTrailCall" title="Call Charlotte (B)">CALL</button>
-        <button class="gba-btn gba-btn-primary" id="btnTrailWalk" title="Hold to Walk Trail (Space / Up)">HOLD: WALK</button>
-        <button class="gba-btn gba-btn-secondary" id="btnTrailFish" title="Head to Creek">FISH</button>
+      <!-- Anchored Boat Fishing Controls -->
+      <div class="ctrl-row hidden" id="ctrlFishing">
+        <button class="gba-btn gba-btn-secondary" id="btnUnanchor" title="Weigh Anchor / Pull In (B)">DRIVE</button>
+        <button class="gba-btn gba-btn-primary" id="btnPrimary" title="Cast / Hook / Reel (Space)">HOLD: CAST</button>
+        <button class="gba-btn gba-btn-secondary" id="btnPet" title="Pet Charlotte / Twitch Lure (T)">
+          <span class="btn-icon">♥</span> PET
+        </button>
       </div>
     </footer>
+  </div>
+
+  <!-- Cozy Lakeside Shack & Upgrades Modal -->
+  <div id="shackModal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Cozy Lakeside Shack">
+    <div class="modal-panel shack-panel">
+      <div class="modal-header">
+        <div class="modal-title">COZY SHACK</div>
+        <div class="modal-stats" id="shackStats">$25 • BIG+0%</div>
+        <button class="gba-btn gba-btn-close" id="btnCloseShack">✕</button>
+      </div>
+      <div class="shack-canvas-wrap">
+        <canvas id="shackCanvas" width="240" height="136" aria-label="Cozy Lakeside Shack Interior"></canvas>
+        <div class="shack-hint" id="shackMsg">TAP CHARLOTTE TO PET • UPGRADE WITH CASH</div>
+      </div>
+      <div class="shack-tabs" role="tablist">
+        <button class="shack-tab active" data-cat="tackle">TACKLE</button>
+        <button class="shack-tab" data-cat="toys">TOYS ★</button>
+        <button class="shack-tab" data-cat="outfits">OUTFITS</button>
+        <button class="shack-tab" data-cat="decor">SHACK</button>
+      </div>
+      <div class="shack-list" id="shackList"></div>
+    </div>
   </div>
 
   <!-- Polaroid Trophy Album Overlay -->
