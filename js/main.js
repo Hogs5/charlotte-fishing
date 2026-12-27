@@ -437,7 +437,7 @@
         state.reelSfxAcc += dt;
         if (state.reelSfxAcc > 0.14) {
           state.reelSfxAcc = 0;
-          AudioSFX.playReelClick();
+          AudioSFX.playReelTick(state.tension);
         }
       } else {
         state.tension = Math.max(0.08, state.tension - 0.55 * dt);
@@ -455,7 +455,7 @@
       if (Math.random() < dt * 5) bbRing(bb.lureX, bb.lureY, 16, "ov_wake");
 
       if (state.tension >= 0.99) {
-        AudioSFX.playSnap();
+        AudioSFX.playLineSnap();
         vibrate(120);
         returnToBoat("LINE SNAPPED! EASE OFF ON RED");
         return;
