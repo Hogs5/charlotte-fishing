@@ -787,17 +787,17 @@
   Scene3DEngine.prototype._buildCharlotte = function () {
     var THREE = this.THREE;
     this.charlotteGroup = new THREE.Group();
-    this.charlotteGroup.position.set(0.36, 0.86, -1.18);
-    this.charlotteGroup.rotation.y = 2.48; // Turned 3/4 toward camera & angler so her face & pink LED collar shine!
+    this.charlotteGroup.position.set(0.36, 0.86, -1.16);
+    this.charlotteGroup.rotation.y = 2.48; // Turned 3/4 toward camera & angler so her athletic silhouette & pink collar shine!
     this.boatGroup.add(this.charlotteGroup);
 
     // Grounded contact shadow AO under Charlotte
     var charAO = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.5, 1.6),
+      new THREE.PlaneGeometry(1.15, 1.35),
       new THREE.MeshBasicMaterial({
         map: this.tex.contactAO,
         transparent: true,
-        opacity: 0.62,
+        opacity: 0.58,
         depthWrite: false
       })
     );
@@ -805,146 +805,205 @@
     charAO.position.y = 0.015;
     this.charlotteGroup.add(charAO);
 
-    var tanMat = new THREE.MeshStandardMaterial({ color: 0xD4974A, roughness: 0.82 });
-    var saddleMat = new THREE.MeshStandardMaterial({ color: 0x262422, roughness: 0.86 });
-    var creamMat = new THREE.MeshStandardMaterial({ color: 0xEBDCC2, roughness: 0.84 });
-    var muzzleMat = new THREE.MeshStandardMaterial({ color: 0x2A2726, roughness: 0.78 });
+    var tanMat = new THREE.MeshStandardMaterial({ color: 0xCF9248, roughness: 0.86 });
+    var darkTanMat = new THREE.MeshStandardMaterial({ color: 0x9C682B, roughness: 0.88 });
+    var saddleMat = new THREE.MeshStandardMaterial({ color: 0x22201E, roughness: 0.88 });
+    var sableMat = new THREE.MeshStandardMaterial({ color: 0x46392C, roughness: 0.88 });
+    var creamMat = new THREE.MeshStandardMaterial({ color: 0xE6D7BC, roughness: 0.86 });
+    var muzzleMat = new THREE.MeshStandardMaterial({ color: 0x262322, roughness: 0.80 });
     var noseMat = new THREE.MeshStandardMaterial({ color: 0x111114, roughness: 0.22, metalness: 0.15 });
     var tongueMat = new THREE.MeshStandardMaterial({ color: 0xE86A8C, roughness: 0.45 });
     var eyeWhiteMat = new THREE.MeshBasicMaterial({ color: 0xFFFFFF });
     var collarMat = new THREE.MeshStandardMaterial({
       color: 0xFF4DA6,
       emissive: 0xFF4DA6,
-      emissiveIntensity: 2.35, // Selective bloom pops on her pink LED collar!
-      roughness: 0.25
+      emissiveIntensity: 2.15,
+      roughness: 0.28
     });
 
     this.charBody = new THREE.Group();
     this.charlotteGroup.add(this.charBody);
 
-    // Sitting haunches & torso
-    var haunch = new THREE.Mesh(new THREE.SphereGeometry(0.36, 14, 12), tanMat);
-    haunch.scale.set(0.95, 0.92, 1.15);
-    haunch.position.set(0, 0.34, 0.14);
-    haunch.castShadow = true;
-    this.charBody.add(haunch);
+    // 1. Lean Athletic Sitting Shepherd Torso (slender ribcage -> tucked waist -> sculpted haunches)
+    var ribcage = new THREE.Mesh(new THREE.CylinderGeometry(0.155, 0.185, 0.42, 12), tanMat);
+    ribcage.scale.set(0.88, 1.0, 1.05);
+    ribcage.position.set(0, 0.56, -0.09);
+    ribcage.rotation.x = 0.36;
+    ribcage.castShadow = true;
+    this.charBody.add(ribcage);
 
-    var chest = new THREE.Mesh(new THREE.CapsuleGeometry(0.28, 0.34, 8, 12), tanMat);
-    chest.position.set(0, 0.56, -0.06);
-    chest.rotation.x = 0.22;
-    chest.castShadow = true;
-    this.charBody.add(chest);
+    // Tapered waist & lower back slope (classic German Shepherd sitting posture!)
+    var waist = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.17, 0.36, 12), tanMat);
+    waist.scale.set(0.84, 1.0, 1.02);
+    waist.position.set(0, 0.32, 0.08);
+    waist.rotation.x = 0.78;
+    waist.castShadow = true;
+    this.charBody.add(waist);
 
-    // Dark shepherd saddle across her back
-    var saddle = new THREE.Mesh(new THREE.SphereGeometry(0.33, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.62), saddleMat);
-    saddle.scale.set(0.95, 0.85, 1.25);
-    saddle.position.set(0, 0.52, 0.14);
-    saddle.rotation.x = 0.45;
+    // Sleek black-and-sable shepherd saddle draped over her back
+    var saddle = new THREE.Mesh(new THREE.CapsuleGeometry(0.152, 0.34, 8, 12), saddleMat);
+    saddle.scale.set(0.86, 1.0, 0.92);
+    saddle.position.set(0, 0.46, 0.04);
+    saddle.rotation.x = 0.62;
     saddle.castShadow = true;
     this.charBody.add(saddle);
 
-    // Fluffy cream ruff on chest
-    var ruff = new THREE.Mesh(new THREE.SphereGeometry(0.25, 12, 10), creamMat);
-    ruff.scale.set(0.92, 1.05, 0.72);
-    ruff.position.set(0, 0.56, -0.24);
-    this.charBody.add(ruff);
+    // Subtle tapered cream chest fur (sleek, NOT a round snowman belly!)
+    var chestFur = new THREE.Mesh(new THREE.CapsuleGeometry(0.105, 0.22, 6, 10), creamMat);
+    chestFur.scale.set(0.92, 1.0, 0.68);
+    chestFur.position.set(0, 0.54, -0.22);
+    chestFur.rotation.x = 0.24;
+    this.charBody.add(chestFur);
 
-    // Front legs & paws
+    // 2. Folded Athletic Hind Thighs & Hind Paws
+    for (var hs = -1; hs <= 1; hs += 2) {
+      var thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.088, 0.20, 6, 10), tanMat);
+      thigh.scale.set(0.80, 1.0, 1.15);
+      thigh.position.set(hs * 0.145, 0.19, 0.14);
+      thigh.rotation.x = 1.18;
+      thigh.rotation.z = hs * -0.14;
+      thigh.castShadow = true;
+      this.charBody.add(thigh);
+
+      var hindPaw = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.055, 0.16), creamMat);
+      hindPaw.position.set(hs * 0.16, 0.032, 0.02);
+      hindPaw.castShadow = true;
+      this.charBody.add(hindPaw);
+    }
+
+    // 3. Long, Slender Front Legs & Sculpted Paws
     for (var s = -1; s <= 1; s += 2) {
-      var leg = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.072, 0.52, 8), creamMat);
-      leg.position.set(s * 0.16, 0.26, -0.22);
-      leg.castShadow = true;
-      this.charBody.add(leg);
+      var upperArm = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.052, 0.28, 8), tanMat);
+      upperArm.position.set(s * 0.115, 0.42, -0.19);
+      upperArm.rotation.x = 0.10;
+      upperArm.castShadow = true;
+      this.charBody.add(upperArm);
 
-      var paw = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 8), creamMat);
-      paw.scale.set(1.0, 0.62, 1.35);
-      paw.position.set(s * 0.16, 0.05, -0.28);
+      var forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.050, 0.044, 0.30, 8), creamMat);
+      forearm.position.set(s * 0.11, 0.17, -0.22);
+      forearm.castShadow = true;
+      this.charBody.add(forearm);
+
+      var paw = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.052, 0.135), creamMat);
+      paw.position.set(s * 0.11, 0.03, -0.26);
+      paw.castShadow = true;
       this.charBody.add(paw);
     }
 
-    // Glowing Pink LED Collar (#FF4DA6) + Heart Tag
-    var collar = new THREE.Mesh(new THREE.TorusGeometry(0.23, 0.048, 10, 22), collarMat);
-    collar.position.set(0, 0.78, -0.14);
-    collar.rotation.x = Math.PI / 2 + 0.25;
+    // 4. Sculpted Neck (cleanly separates shoulders from head!)
+    var neck = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.138, 0.24, 10), tanMat);
+    neck.position.set(0, 0.78, -0.18);
+    neck.rotation.x = 0.16;
+    neck.castShadow = true;
+    this.charBody.add(neck);
+
+    // Snug Glowing Pink LED Collar (#FF4DA6) + Small Tag
+    var collar = new THREE.Mesh(new THREE.TorusGeometry(0.138, 0.026, 10, 22), collarMat);
+    collar.position.set(0, 0.76, -0.19);
+    collar.rotation.x = Math.PI / 2 + 0.22;
     this.charBody.add(collar);
 
-    var tag = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), collarMat);
-    tag.position.set(0, 0.72, -0.36);
+    var tag = new THREE.Mesh(new THREE.SphereGeometry(0.036, 8, 8), collarMat);
+    tag.position.set(0, 0.71, -0.32);
     this.charBody.add(tag);
 
-    // Head Group (nods & tilts happily!)
+    // 5. Sculpted Shepherd Head & Tapered Dark-Charcoal Muzzle
     this.charHead = new THREE.Group();
-    this.charHead.position.set(0, 0.96, -0.20);
+    this.charHead.position.set(0, 0.94, -0.22);
     this.charBody.add(this.charHead);
 
-    var skull = new THREE.Mesh(new THREE.SphereGeometry(0.25, 14, 12), tanMat);
-    skull.scale.set(1.02, 0.95, 1.06);
+    var skull = new THREE.Mesh(new THREE.SphereGeometry(0.168, 14, 12), tanMat);
+    skull.scale.set(0.94, 0.92, 1.18);
     skull.castShadow = true;
     this.charHead.add(skull);
 
-    var muzzle = new THREE.Mesh(new THREE.CapsuleGeometry(0.105, 0.14, 6, 10), muzzleMat);
-    muzzle.rotation.x = Math.PI / 2;
-    muzzle.position.set(0, -0.05, -0.24);
-    this.charHead.add(muzzle);
+    // Forehead brow & cheek taper
+    var brow = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.09, 0.16), darkTanMat);
+    brow.position.set(0, 0.06, -0.07);
+    this.charHead.add(brow);
 
-    var nose = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), noseMat);
-    nose.position.set(0, -0.01, -0.35);
+    // Long, tapered German Shepherd snout (dark charcoal muzzle)
+    var snout = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.092, 0.24, 10), muzzleMat);
+    snout.scale.set(1.0, 1.0, 0.88);
+    snout.rotation.x = Math.PI / 2 + 0.06;
+    snout.position.set(0, -0.032, -0.23);
+    snout.castShadow = true;
+    this.charHead.add(snout);
+
+    var lowerJaw = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.042, 0.17), muzzleMat);
+    lowerJaw.position.set(0, -0.088, -0.20);
+    lowerJaw.rotation.x = 0.14;
+    this.charHead.add(lowerJaw);
+
+    var nose = new THREE.Mesh(new THREE.SphereGeometry(0.040, 10, 8), noseMat);
+    nose.scale.set(1.1, 0.85, 0.9);
+    nose.position.set(0, -0.014, -0.355);
     this.charHead.add(nose);
 
-    var tongue = new THREE.Mesh(new THREE.SphereGeometry(0.052, 8, 8), tongueMat);
-    tongue.scale.set(0.85, 0.45, 1.3);
-    tongue.position.set(0, -0.12, -0.28);
+    var tongue = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.022, 0.095), tongueMat);
+    tongue.position.set(0, -0.095, -0.265);
+    tongue.rotation.x = 0.35;
     this.charHead.add(tongue);
 
-    // Expressive eyes with white catchlights
+    // Expressive dark shepherd eyes with subtle catchlights
     for (var e = -1; e <= 1; e += 2) {
-      var eye = new THREE.Mesh(new THREE.SphereGeometry(0.042, 8, 8), noseMat);
-      eye.position.set(e * 0.105, 0.05, -0.20);
+      var eye = new THREE.Mesh(new THREE.SphereGeometry(0.030, 8, 8), noseMat);
+      eye.position.set(e * 0.076, 0.042, -0.155);
       this.charHead.add(eye);
-      var glint = new THREE.Mesh(new THREE.SphereGeometry(0.015, 6, 6), eyeWhiteMat);
-      glint.position.set(e * 0.105 + 0.014, 0.064, -0.236);
+      var glint = new THREE.Mesh(new THREE.SphereGeometry(0.011, 6, 6), eyeWhiteMat);
+      glint.position.set(e * 0.076 + 0.010, 0.052, -0.180);
       this.charHead.add(glint);
     }
 
-    // Floppy Ears (animated!)
-    this.charEarL = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.18, 6, 8), tanMat);
-    this.charEarL.position.set(-0.22, 0.06, -0.02);
-    this.charEarL.rotation.set(0.18, 0, 0.48);
+    // Soft, Wide, Side-Folded Triangular Shepherd Ears (not round sausages!)
+    var earGeo = new THREE.ConeGeometry(0.095, 0.22, 4);
+    earGeo.scale(1.0, 1.0, 0.34);
+
+    this.charEarL = new THREE.Mesh(earGeo, darkTanMat);
+    this.charEarL.position.set(-0.155, 0.09, -0.01);
+    this.charEarL.rotation.set(0.25, -0.18, 2.28); // Folded softly out to the side
     this.charEarL.castShadow = true;
     this.charHead.add(this.charEarL);
 
-    this.charEarR = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.18, 6, 8), tanMat);
-    this.charEarR.position.set(0.22, 0.06, -0.02);
-    this.charEarR.rotation.set(0.18, 0, -0.48);
+    this.charEarR = new THREE.Mesh(earGeo, darkTanMat);
+    this.charEarR.position.set(0.155, 0.09, -0.01);
+    this.charEarR.rotation.set(0.25, 0.18, -2.28);
     this.charEarR.castShadow = true;
     this.charHead.add(this.charEarR);
 
-    // Fluffy Wagging Plume Tail!
+    // 6. Sweeping Feathery Black-and-Cream Shepherd Plume Tail!
     this.charTailPivot = new THREE.Group();
-    this.charTailPivot.position.set(0, 0.24, 0.46);
-    var tailBase = new THREE.Mesh(new THREE.CapsuleGeometry(0.085, 0.36, 6, 10), creamMat);
-    tailBase.position.set(0, 0.14, 0.20);
-    tailBase.rotation.x = -0.82;
-    tailBase.castShadow = true;
-    this.charTailPivot.add(tailBase);
+    this.charTailPivot.position.set(0, 0.16, 0.26);
+    var tailUpper = new THREE.Mesh(new THREE.ConeGeometry(0.068, 0.32, 8), sableMat);
+    tailUpper.position.set(0, 0.06, 0.16);
+    tailUpper.rotation.x = 1.28;
+    tailUpper.castShadow = true;
+    this.charTailPivot.add(tailUpper);
+
+    var tailPlume = new THREE.Mesh(new THREE.ConeGeometry(0.062, 0.28, 8), creamMat);
+    tailPlume.position.set(0, 0.11, 0.34);
+    tailPlume.rotation.x = 0.85;
+    tailPlume.castShadow = true;
+    this.charTailPivot.add(tailPlume);
     this.charBody.add(this.charTailPivot);
 
-    // Equipped Outfit Meshes (toggled dynamically from save.equippedOutfit)
+    // 7. Refitted Outfits on Charlotte's New Athletic Silhouette
     this.outfitMeshes = {};
     // 1. Yellow Raincoat (fit_rain)
     var rainMat = new THREE.MeshStandardMaterial({ color: 0xE8C428, roughness: 0.36, metalness: 0.05 });
-    var rainCoat = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.38, 0.48, 12), rainMat);
-    rainCoat.position.set(0, 0.48, 0.04);
-    rainCoat.rotation.x = 0.28;
+    var rainCoat = new THREE.Mesh(new THREE.CylinderGeometry(0.168, 0.205, 0.44, 12), rainMat);
+    rainCoat.scale.set(0.90, 1.0, 1.05);
+    rainCoat.position.set(0, 0.54, -0.05);
+    rainCoat.rotation.x = 0.44;
     rainCoat.visible = false;
     this.charBody.add(rainCoat);
     this.outfitMeshes.fit_rain = rainCoat;
 
     // 2. Plaid Bandana (fit_plaid)
     var bandanaMat = new THREE.MeshStandardMaterial({ color: 0xB8322E, roughness: 0.85 });
-    var bandana = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.28, 4), bandanaMat);
-    bandana.position.set(0, 0.66, -0.34);
-    bandana.rotation.x = Math.PI - 0.15;
+    var bandana = new THREE.Mesh(new THREE.ConeGeometry(0.145, 0.22, 4), bandanaMat);
+    bandana.position.set(0, 0.65, -0.29);
+    bandana.rotation.x = Math.PI - 0.18;
     bandana.rotation.y = Math.PI / 4;
     bandana.visible = false;
     this.charBody.add(bandana);
@@ -952,23 +1011,24 @@
 
     // 3. Cream Cable-Knit Sweater (fit_sweater)
     var sweaterMat = new THREE.MeshStandardMaterial({ color: 0xEFE5CE, roughness: 0.94 });
-    var sweater = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.37, 0.46, 12), sweaterMat);
-    sweater.position.set(0, 0.48, 0.03);
-    sweater.rotation.x = 0.28;
+    var sweater = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.202, 0.42, 12), sweaterMat);
+    sweater.scale.set(0.90, 1.0, 1.05);
+    sweater.position.set(0, 0.54, -0.05);
+    sweater.rotation.x = 0.44;
     sweater.visible = false;
     this.charBody.add(sweater);
     this.outfitMeshes.fit_sweater = sweater;
 
     // 4. Captain's Cap (fit_cap)
     var capGroup = new THREE.Group();
-    var capTop = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.17, 0.12, 12), new THREE.MeshStandardMaterial({ color: 0x213552, roughness: 0.65 }));
-    capTop.position.y = 0.26;
+    var capTop = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.13, 0.095, 12), new THREE.MeshStandardMaterial({ color: 0x213552, roughness: 0.65 }));
+    capTop.position.y = 0.19;
     capGroup.add(capTop);
-    var capBand = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.05, 12), new THREE.MeshStandardMaterial({ color: 0xD8B04A, roughness: 0.3, metalness: 0.75 }));
-    capBand.position.y = 0.20;
+    var capBand = new THREE.Mesh(new THREE.CylinderGeometry(0.135, 0.135, 0.04, 12), new THREE.MeshStandardMaterial({ color: 0xD8B04A, roughness: 0.3, metalness: 0.75 }));
+    capBand.position.y = 0.145;
     capGroup.add(capBand);
-    var capBill = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.03, 0.18), new THREE.MeshStandardMaterial({ color: 0x161B22, roughness: 0.4 }));
-    capBill.position.set(0, 0.18, -0.18);
+    var capBill = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.025, 0.14), new THREE.MeshStandardMaterial({ color: 0x161B22, roughness: 0.4 }));
+    capBill.position.set(0, 0.13, -0.14);
     capGroup.add(capBill);
     capGroup.visible = false;
     this.charHead.add(capGroup);
@@ -976,10 +1036,10 @@
 
     // Generous Invisible Raycast Hit-Sphere so tapping Charlotte ALWAYS works!
     this.charlotteHitSphere = new THREE.Mesh(
-      new THREE.SphereGeometry(1.45, 12, 10),
+      new THREE.SphereGeometry(1.35, 12, 10),
       new THREE.MeshBasicMaterial({ visible: false })
     );
-    this.charlotteHitSphere.position.set(0, 0.62, -0.05);
+    this.charlotteHitSphere.position.set(0, 0.58, -0.05);
     this.charlotteGroup.add(this.charlotteHitSphere);
   };
 
