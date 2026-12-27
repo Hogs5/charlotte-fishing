@@ -78,10 +78,11 @@
       flip: false,
       action: "point", // idle | point | bark | fetch | softball
       actionTimer: 4.0,
-      hotspotTimer: 12.0
+      hotspotTimer: 12.0,
+      fetch: "none" // none | chase | carry
     },
     hotspot: { active: true, x: 132, y: 246, timer: 16 },
-    softball: { active: false, x: 160, y: 180, vx: 0, vy: 0, z: 0, vz: 0 },
+    softball: { active: false, x: 160, y: 180, z: 0, phase: "idle", inWater: false, bounces: 0, t: 0 },
 
     // Toast banner
     toast: "MORGAN CREEK - JORDAN LAKE, NC",
@@ -92,7 +93,13 @@
     trail: null,
 
     // Input flags
-    input: { primary: false, left: false, right: false, walk: false }
+    input: { primary: false, left: false, right: false, walk: false },
+
+    // Isometric shoreline vs SNES Black Bass lure view
+    view: "iso", // iso | tobb | bb | toiso
+    viewT: 0,
+    throwAim: false,
+    bb: null
   };
 
   // Seed fireflies for Farrington Point Dock
@@ -153,6 +160,12 @@
     state.input.left = false;
     state.input.right = false;
     state.input.walk = false;
+    state.view = "iso";
+    state.viewT = 0;
+    state.throwAim = false;
+    state.bb = null;
+    state.softball.active = false;
+    state.charlotte.fetch = "none";
 
     if (newMode === "creek") {
       if (opts && opts.spotName) state.creekSpotName = opts.spotName;
@@ -189,6 +202,10 @@
     syncUI();
   }
 
+  function inBlackBass() {
+    return state.view === "bb" || state.view === "tobb" || state.view === "toiso";
+  }
+
   function syncUI() {
     for (var i = 0; i < tabs.length; i++) {
       tabs[i].classList.toggle("active", tabs[i].getAttribute("data-mode") === state.mode);
@@ -197,6 +214,16 @@
     ctrlBoat.classList.toggle("hidden", state.mode !== "boat");
     ctrlTrail.classList.toggle("hidden", state.mode !== "trail");
 
+    var bb = state.view === "bb" || state.view === "tobb";
+    btnBall.classList.toggle("aiming", !!state.throwAim && !bb);
+    if (bb) {
+      btnBall.textContent = "PULL IN";
+      btnTreat.textContent = "TWITCH";
+    } else {
+      btnBall.innerHTML = '<span class="btn-icon">●</span> BALL';
+      btnTreat.innerHTML = '<span class="btn-icon">♥</span> TREAT';
+    }
+
     btnPrimary.classList.remove("strike-pulse", "reel-mode");
     if (state.fishPhase === "polaroid") {
       btnPrimary.textContent = "KEEP PHOTO";
@@ -204,6 +231,11 @@
       btnPrimary.textContent = "HOLD: CAST";
     } else if (state.fishPhase === "casting") {
       btnPrimary.textContent = "RELEASE!";
+    } else if (state.fishPhase === "bb_enter" || state.fishPhase === "bb_fly") {
+      btnPrimary.textContent = "CASTING...";
+    } else if (state.fishPhase === "bb_work") {
+      btnPrimary.textContent = "HOLD: REEL";
+      btnPrimary.classList.add("reel-mode");
     } else if (state.fishPhase === "flying" || state.fishPhase === "waiting") {
       btnPrimary.textContent = "WAITING...";
     } else if (state.fishPhase === "strike") {
@@ -220,8 +252,16 @@
   // =========================================================================
   function startCast() {
     if (state.mode !== "creek" && state.mode !== "dock") return;
+    if (state.throwAim) {
+      state.throwAim = false;
+      syncUI();
+    }
     if (state.fishPhase === "polaroid") {
       dismissPolaroid();
+      return;
+    }
+    if (state.view !== "iso") {
+      if (state.fishPhase === "strike") hookFish();
       return;
     }
     if (state.fishPhase === "idle") {
@@ -241,20 +281,10 @@
   function releaseCast() {
     if (state.fishPhase !== "casting") return;
     AudioSFX.playCast();
-    state.fishPhase = "flying";
-    var p = state.castPower;
-    if (state.mode === "creek") {
-      state.bobber.startX = 64;
-      state.bobber.startY = 140;
-      state.bobber.targetX = Math.round(54 + p * 124);
-      state.bobber.targetY = Math.round(234 + p * 96);
-    } else {
-      state.bobber.startX = 132;
-      state.bobber.startY = 190;
-      state.bobber.targetX = Math.round(138 + p * 76);
-      state.bobber.targetY = Math.round(226 - p * 38);
-    }
-    state.bobber.t = 0;
+    state.fishPhase = "bb_enter";
+    state.view = "tobb";
+    state.viewT = 0;
+    state.throwAim = false;
     syncUI();
   }
 
@@ -336,6 +366,28 @@
   function dismissPolaroid() {
     state.polaroidCatch = null;
     state.fishPhase = "idle";
+    if (state.view === "bb") {
+      state.view = "toiso";
+      state.viewT = 0;
+    } else {
+      state.view = "iso";
+      state.bb = null;
+    }
+    syncUI();
+  }
+
+  function returnToShore(msg) {
+    state.polaroidCatch = null;
+    state.fishPhase = "idle";
+    state.input.primary = false;
+    if (state.view === "bb" || state.view === "tobb") {
+      state.view = "toiso";
+      state.viewT = 0;
+    } else {
+      state.view = "iso";
+      state.bb = null;
+    }
+    if (msg) showToast(msg, 1.6);
     syncUI();
   }
 
@@ -354,30 +406,161 @@
     }
   }
 
+  function isWaterAt(x, y) {
+    if (state.mode === "creek") {
+      return y > Scenes.creekShoreY(x) + 12;
+    }
+    if (state.mode === "dock") {
+      if (y < 146) return false;
+      var pts = [[18, 244], [114, 212], [240, 278], [240, 392], [18, 266]];
+      var inside = false;
+      for (var i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+        var xi = pts[i][0], yi = pts[i][1];
+        var xj = pts[j][0], yj = pts[j][1];
+        var hit = ((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / ((yj - yi) || 0.0001) + xi);
+        if (hit) inside = !inside;
+      }
+      return !inside;
+    }
+    return false;
+  }
+
   function tossSoftball() {
     AudioSFX.unlock();
     if (state.mode !== "creek" && state.mode !== "dock") return;
-    AudioSFX.playSoftball();
-    var targetX = state.mode === "creek" ? (46 + Math.random() * 140) : (128 + Math.random() * 82);
-    var targetY = state.mode === "creek" ? (148 + Math.random() * 34) : (264 + Math.random() * 36);
+    if (state.view !== "iso") return;
+    if (state.fishPhase === "polaroid") return;
+    if (state.throwAim) {
+      state.throwAim = false;
+      showToast("THROW CANCELLED", 1.1);
+      syncUI();
+      return;
+    }
+    state.throwAim = true;
+    showToast("TAP ANYWHERE TO THROW BALL!", 4.0);
+    syncUI();
+  }
+
+  function throwSoftballTo(tx, ty) {
+    tx = Math.max(8, Math.min(232, tx));
+    ty = Math.max(36, Math.min(360, ty));
     var startX = state.mode === "creek" ? 96 : 94;
-    var startY = state.mode === "creek" ? 156 : 228;
+    var startY = state.mode === "creek" ? 150 : 222;
+    var dist = Math.hypot(tx - startX, ty - startY);
+    state.throwAim = false;
     state.softball = {
       active: true,
+      phase: "fly",
       x: startX,
       y: startY,
-      vx: (targetX - startX) * 1.3,
-      vy: (targetY - startY) * 1.3,
-      z: 18,
-      vz: 48
+      sx: startX,
+      sy: startY,
+      tx: tx,
+      ty: ty,
+      z: 8,
+      t: 0,
+      dur: Math.max(0.42, Math.min(0.95, dist / 220)),
+      arc: 28 + dist * 0.12,
+      inWater: isWaterAt(tx, ty),
+      bounces: 0,
+      vz: 0,
+      settled: false
     };
+    state.charlotte.fetch = "chase";
     state.charlotte.action = "softball";
     state.charlotte.frame = 4;
-    state.charlotte.actionTimer = 3.0;
-    save.bond = Math.min(99, (save.bond || 3) + 1);
-    FishDB.writeSave(save);
-    addHearts(state.charlotte.x, state.charlotte.y, 2);
-    showToast("FETCH! CHARLOTTE LOVES HER BALL!", 1.8);
+    state.charlotte.actionTimer = 99;
+    AudioSFX.playSoftball();
+    showToast(state.softball.inWater ? "SPLASH! CHARLOTTE'S ON IT!" : "FETCH, CHARLOTTE!", 1.4);
+    syncUI();
+  }
+
+  function updateSoftball(dt) {
+    var sb = state.softball;
+    var ch = state.charlotte;
+    if (!sb.active && ch.fetch === "none") return false;
+
+    if (sb.active && sb.phase === "fly") {
+      sb.t += dt / sb.dur;
+      var t = Math.min(1, sb.t);
+      sb.x = sb.sx + (sb.tx - sb.sx) * t;
+      sb.y = sb.sy + (sb.ty - sb.sy) * t;
+      sb.z = 8 + Math.sin(t * Math.PI) * sb.arc;
+      if (t >= 1) {
+        sb.x = sb.tx;
+        sb.y = sb.ty;
+        sb.z = 0;
+        if (sb.inWater) {
+          sb.phase = "float";
+          AudioSFX.playPlop();
+          addSplash(sb.x, sb.y, 10);
+          addRipple(sb.x, sb.y, 16, "crm_3");
+        } else {
+          sb.phase = "bounce";
+          sb.bounces = 0;
+          sb.vz = 62;
+        }
+      }
+    } else if (sb.active && sb.phase === "bounce") {
+      sb.vz -= 220 * dt;
+      sb.z += sb.vz * dt;
+      if (sb.z <= 0) {
+        sb.z = 0;
+        sb.bounces += 1;
+        if (sb.bounces >= 3 || sb.vz > -18) {
+          sb.phase = "rest";
+          sb.vz = 0;
+        } else {
+          sb.vz = Math.abs(sb.vz) * 0.48;
+        }
+      }
+    } else if (sb.active && sb.phase === "float") {
+      sb.z = 1 + Math.sin(state.time * 5.2) * 1.4;
+    }
+
+    if (ch.fetch === "chase") {
+      var dx = sb.x - ch.x;
+      var dy = sb.y - ch.y;
+      var dist = Math.hypot(dx, dy);
+      var wading = isWaterAt(ch.x, ch.y + 2);
+      ch.frame = wading ? 3 : 4;
+      ch.flip = dx < 0;
+      if (dist > 8) {
+        var spd = wading ? 48 : 78;
+        ch.x += (dx / dist) * spd * dt;
+        ch.y += (dy / dist) * spd * dt;
+      } else if (sb.phase !== "fly") {
+        sb.active = false;
+        ch.fetch = "carry";
+        ch.frame = 6;
+        AudioSFX.playChirp();
+        addHearts(ch.x, ch.y, 2);
+        showToast("GOT IT!", 1.0);
+      }
+    } else if (ch.fetch === "carry") {
+      var hx = ch.homeX - ch.x;
+      var hy = ch.homeY - ch.y;
+      var hd = Math.hypot(hx, hy);
+      ch.frame = 6;
+      ch.flip = hx < 0;
+      if (hd > 6) {
+        ch.x += (hx / hd) * 58 * dt;
+        ch.y += (hy / hd) * 58 * dt;
+      } else {
+        ch.x = ch.homeX;
+        ch.y = ch.homeY;
+        ch.fetch = "none";
+        ch.action = "bark";
+        ch.frame = state.mode === "dock" ? 5 : 2;
+        ch.actionTimer = 1.6;
+        ch.flip = false;
+        save.bond = Math.min(99, (save.bond || 3) + 1);
+        FishDB.writeSave(save);
+        addHearts(ch.x, ch.y, 3);
+        showToast("GOOD GIRL! BOND +1", 1.6);
+      }
+    }
+    return ch.fetch !== "none" || sb.active;
   }
 
   function giveTreat() {
@@ -444,6 +627,287 @@
   // =========================================================================
   // MAIN UPDATE LOOP
   // =========================================================================
+  function speciesShadowSize(id) {
+    if (id === "bluegill" || id === "warmouth") return 0.72;
+    if (id === "black_crappie" || id === "white_crappie") return 0.95;
+    if (id === "channel_cat") return 1.35;
+    if (id === "striped_bass" || id === "night_striper" || id === "spotted_gar") return 1.55;
+    if (id === "golden_lunker" || id === "trophy_bass") return 1.4;
+    return 1.2;
+  }
+
+  function beginBlackBass() {
+    var isDock = state.mode === "dock";
+    var spotLabel = isDock ? state.dockSpotName : state.creekSpotName;
+    var nearHotspot = state.hotspot && state.hotspot.active;
+    state.activeFish = FishDB.rollCatch(state.mode, !!nearHotspot, spotLabel);
+    var ids = isDock
+      ? ["white_crappie", "trophy_bass", "channel_cat", "night_striper"]
+      : ["bluegill", "black_crappie", "largemouth", "striped_bass"];
+    var homes = [[62, 104], [176, 112], [150, 176], [86, 188]];
+    var fish = [];
+    for (var i = 0; i < 3; i++) {
+      var id = i === 2 ? state.activeFish.speciesId : ids[i];
+      fish.push({
+        x: homes[i][0],
+        y: homes[i][1],
+        hx: homes[i][0],
+        hy: homes[i][1],
+        vx: i === 1 ? -8 : 8,
+        size: speciesShadowSize(id),
+        kind: id.indexOf("cat") >= 0 ? "cat" : "fish",
+        speciesId: id,
+        phase: i * 1.7,
+        mode: "emerge",
+        alert: false,
+        hidden: false
+      });
+    }
+    state.bb = {
+      isDock: isDock,
+      lureX: 120,
+      lureY: 300,
+      lureVisible: true,
+      lureMoving: false,
+      flyT: 0,
+      tension: 0.22,
+      rodBend: 0.05,
+      fishSide: 0,
+      cameo: "idle",
+      strikeFlash: 0,
+      fish: fish,
+      rings: [],
+      leap: null,
+      workTime: 0,
+      twitch: 0,
+      interest: 0,
+      fightT: 0,
+      leapTimer: 2.4,
+      tipX: 126,
+      tipY: 292
+    };
+    state.fishPhase = "bb_fly";
+    state.reelProgress = 0;
+    state.tension = 0.22;
+    state.snagChanceTriggered = false;
+    showToast(isDock ? "WORK THE LURE BY THE DOCK LIGHTS" : "WATCH THE BASS LOG...", 2.0);
+    syncUI();
+  }
+
+  function bbRing(x, y, maxR, col) {
+    if (!state.bb) return;
+    state.bb.rings.push({ x: x, y: y, r: 2, maxR: maxR || 14, col: col || "crm_3" });
+  }
+
+  function twitchLure() {
+    if (state.view !== "bb" || !state.bb) return;
+    if (state.fishPhase !== "bb_work") return;
+    state.bb.twitch = 0.28;
+    state.bb.lureY = Math.max(70, state.bb.lureY - 7);
+    state.bb.interest += 0.35;
+    bbRing(state.bb.lureX, state.bb.lureY, 12, "crm_3");
+    AudioSFX.playNibble();
+  }
+
+  function bbStrike() {
+    if (!state.bb) return;
+    state.fishPhase = "strike";
+    state.strikeTimer = 2.8;
+    state.bb.strikeFlash = 1.2;
+    state.bb.cameo = "strike";
+    state.bb.rodBend = 0.72;
+    AudioSFX.playStrike();
+    AudioSFX.playBark();
+    vibrate([45, 30, 60]);
+    bbRing(state.bb.lureX, state.bb.lureY, 24, "crm_3");
+    showToast("STRIKE! TAP TO SET HOOK!", 2.2);
+    syncUI();
+  }
+
+  function updateBlackBass(dt) {
+    var bb = state.bb;
+    if (!bb) return;
+
+    for (var ri = bb.rings.length - 1; ri >= 0; ri--) {
+      bb.rings[ri].r += dt * 18;
+      if (bb.rings[ri].r >= bb.rings[ri].maxR) bb.rings.splice(ri, 1);
+    }
+    if (bb.strikeFlash > 0) bb.strikeFlash -= dt;
+    if (bb.twitch > 0) bb.twitch -= dt;
+
+    if (state.fishPhase === "bb_fly") {
+      bb.flyT += dt * 1.8;
+      var t = Math.min(1, bb.flyT);
+      bb.lureX = 120 + Math.sin(t * Math.PI) * 8;
+      bb.lureY = 300 + (86 - 300) * t - Math.sin(t * Math.PI) * 18;
+      bb.rodBend = 0.08;
+      if (t >= 1) {
+        bb.lureX = 118;
+        bb.lureY = 86;
+        state.fishPhase = "bb_work";
+        AudioSFX.playPlop();
+        bbRing(bb.lureX, bb.lureY, 16, "crm_3");
+        showToast("HOLD REEL OR TWITCH THE LURE", 1.8);
+        syncUI();
+      }
+    }
+
+    var lureMoving = false;
+    if (state.fishPhase === "bb_work") {
+      bb.workTime += dt;
+      bb.cameo = bb.interest > 0.6 ? "nibble" : "idle";
+      if (state.input.primary) {
+        bb.lureY += 26 * dt;
+        bb.lureX += Math.sin(state.time * 3.2) * 8 * dt;
+        lureMoving = true;
+        bb.interest += dt * 0.25;
+        state.reelSfxAcc += dt;
+        if (state.reelSfxAcc > 0.12) {
+          state.reelSfxAcc = 0;
+          AudioSFX.playReelTick(0.3);
+        }
+      } else {
+        bb.lureY += 3 * dt;
+      }
+      if (bb.twitch > 0) {
+        bb.lureX += Math.sin(state.time * 30) * 18 * dt;
+        lureMoving = true;
+      }
+      bb.lureX = Math.max(24, Math.min(216, bb.lureX));
+      bb.rodBend = lureMoving ? 0.18 : 0.06;
+
+      var stalker = null;
+      var best = 1e9;
+      for (var i = 0; i < bb.fish.length; i++) {
+        var f = bb.fish[i];
+        if (bb.workTime < 0.6 + i * 0.45) {
+          f.mode = "emerge";
+          f.x += (f.hx + (i - 1) * 10 - f.x) * dt * 0.4;
+          continue;
+        }
+        f.mode = "follow";
+        f.alert = true;
+        var tx = bb.lureX + (i - 1) * 16;
+        var ty = bb.lureY + 16 + i * 8;
+        var dx = tx - f.x;
+        var dy = ty - f.y;
+        var dist = Math.hypot(dx, dy) || 1;
+        var spd = 22 + i * 4 + bb.interest * 6;
+        f.x += (dx / dist) * spd * dt;
+        f.y += (dy / dist) * spd * dt;
+        f.vx = dx;
+        var dLure = Math.hypot(f.x - bb.lureX, f.y - bb.lureY);
+        if (dLure < best) { best = dLure; stalker = f; }
+      }
+      bb.stalkDist = best;
+      if (stalker && bb.workTime > 3.2 && (best < 26 || bb.workTime > 6.4)) {
+        stalker.hidden = true;
+        bbStrike();
+      }
+      if (bb.lureY >= 312) {
+        returnToShore("NO BITE - CAST AGAIN");
+        return;
+      }
+    }
+
+    bb.lureMoving = lureMoving;
+
+    if (state.fishPhase === "strike") {
+      state.strikeTimer -= dt;
+      bb.rodBend = 0.78;
+      bb.lureY += Math.sin(state.time * 26) * 8 * dt;
+      bb.cameo = "strike";
+      if (state.input.primary) {
+        hookFish();
+      } else if (state.strikeTimer <= 0) {
+        returnToShore("FISH GOT AWAY! CAST AGAIN");
+        return;
+      }
+    } else if (state.fishPhase === "reeling") {
+      var fishInfo = state.activeFish || { fight: 1.0 };
+      bb.fightT += dt;
+      state.fishRunTimer -= dt;
+      if (state.fishRunTimer <= 0) {
+        state.fishRunning = !state.fishRunning;
+        state.fishRunTimer = state.fishRunning ? (0.65 + Math.random() * 0.6) : (0.85 + Math.random() * 0.8);
+        if (state.fishRunning) bbRing(bb.lureX, bb.lureY, 16, "crm_3");
+      }
+      var side = Math.sin(bb.fightT * (state.fishRunning ? 3.4 : 1.6));
+      bb.fishSide = side;
+      bb.lureX += side * (state.fishRunning ? 46 : 18) * dt;
+      bb.lureX = Math.max(28, Math.min(212, bb.lureX));
+
+      // Dive toward the submerged log, then come back
+      var dive = Math.sin(bb.fightT * 0.9);
+      if (state.input.primary) {
+        bb.lureY += (318 - bb.lureY) * dt * 0.55;
+      } else if (dive > 0.35) {
+        bb.lureY += (96 - bb.lureY) * dt * 0.7;
+      }
+
+      bb.leapTimer -= dt;
+      if (bb.leapTimer <= 0 && !bb.leap) {
+        bb.leap = { x: bb.lureX, y: bb.lureY - 8, baseY: bb.lureY, t: 0 };
+        bb.leapTimer = 3.2 + Math.random() * 1.4;
+        AudioSFX.playPlop();
+        vibrate(25);
+        state.tension = Math.min(1.02, state.tension + 0.16);
+      }
+      if (bb.leap) {
+        bb.leap.t += dt;
+        bb.leap.y = bb.leap.baseY - Math.sin(Math.min(1, bb.leap.t / 0.7) * Math.PI) * 22;
+        bb.leap.x = bb.lureX;
+        if (bb.leap.t >= 0.7) {
+          bbRing(bb.leap.x, bb.leap.baseY, 18, "crm_3");
+          bb.leap = null;
+        }
+      }
+
+      if (state.input.primary) {
+        var tensionGain = (state.fishRunning ? 0.58 : 0.26) * fishInfo.fight;
+        state.tension = Math.min(1.05, state.tension + tensionGain * dt);
+        var sweetBoost = (state.tension >= 0.35 && state.tension <= 0.78) ? 1.45 : 0.9;
+        state.reelProgress += (state.fishRunning ? 12 : 32) * sweetBoost * dt;
+        state.reelSfxAcc += dt;
+        if (state.reelSfxAcc > 0.095) {
+          state.reelSfxAcc = 0;
+          AudioSFX.playReelTick(state.tension);
+        }
+      } else {
+        state.tension = Math.max(0.08, state.tension - 0.55 * dt);
+        if (state.fishRunning) state.reelProgress = Math.max(5, state.reelProgress - 10 * dt);
+      }
+      bb.tension = state.tension;
+      bb.rodBend = 0.28 + state.tension * 0.7;
+      bb.cameo = "strike";
+
+      // Show the hooked fish shadow under the lure
+      if (bb.fish[2]) {
+        bb.fish[2].hidden = false;
+        bb.fish[2].x = bb.lureX + bb.fishSide * 6;
+        bb.fish[2].y = bb.lureY + 10;
+        bb.fish[2].vx = bb.fishSide;
+        bb.fish[2].alert = true;
+      }
+
+      if (state.tension >= 0.92 && !state.snagChanceTriggered && state.mode === "creek") {
+        state.snagChanceTriggered = true;
+        state.tension = 0.52;
+        AudioSFX.playBark();
+        showToast("CHARLOTTE FREED THE SNAG!", 1.8);
+      } else if (state.tension >= 1.0) {
+        AudioSFX.playLineSnap();
+        returnToShore("LINE SNAPPED! EASE OFF IN RED!");
+        return;
+      } else if (state.reelProgress >= 100) {
+        landCatch();
+      }
+    }
+
+    if (state.fishPhase === "polaroid") state.polaroidTimer += dt;
+  }
+
+
   function update(dt) {
     state.time += dt;
     if (state.toastTimer > 0) state.toastTimer -= dt;
@@ -464,6 +928,28 @@
         setMode("creek", { spotName: nextCreek });
       });
       return;
+    }
+
+    if (state.view === "tobb") {
+      state.viewT += dt / 0.42;
+      if (state.viewT >= 1) {
+        state.view = "bb";
+        state.viewT = 0;
+        beginBlackBass();
+      }
+    } else if (state.view === "toiso") {
+      state.viewT += dt / 0.38;
+      if (state.viewT >= 1) {
+        state.view = "iso";
+        state.viewT = 0;
+        state.bb = null;
+        state.fishPhase = "idle";
+        syncUI();
+      }
+    }
+
+    if (state.view === "bb") {
+      updateBlackBass(dt);
     }
 
     for (var i = 0; i < state.swimFish.length; i++) {
@@ -491,31 +977,8 @@
       if (h.life <= 0) state.hearts.splice(hi, 1);
     }
 
-    if (state.softball.active) {
-      var sb = state.softball;
-      sb.x += sb.vx * dt;
-      sb.y += sb.vy * dt;
-      sb.vz -= 160 * dt;
-      sb.z += sb.vz * dt;
-      if (sb.z <= 0) {
-        sb.z = 0;
-        sb.vz = Math.abs(sb.vz) * 0.45;
-        sb.vx *= 0.65;
-        sb.vy *= 0.65;
-        if (sb.vz < 8) { sb.vz = 0; sb.vx = 0; sb.vy = 0; }
-      }
-      var dx = sb.x - state.charlotte.x;
-      var dy = sb.y - state.charlotte.y;
-      var dist = Math.hypot(dx, dy);
-      if (dist > 6) {
-        state.charlotte.x += (dx / dist) * 62 * dt;
-        state.charlotte.y += (dy / dist) * 62 * dt;
-        state.charlotte.flip = dx > 0;
-      } else {
-        sb.active = false;
-        AudioSFX.playBark();
-        addHearts(state.charlotte.x, state.charlotte.y, 2);
-      }
+    if (state.charlotte.fetch && state.charlotte.fetch !== "none") {
+      updateSoftball(dt);
     } else if (state.charlotte.action !== "idle") {
       state.charlotte.actionTimer -= dt;
       if (state.charlotte.actionTimer <= 0) {
@@ -528,7 +991,7 @@
       if (Math.hypot(hdx, hdy) > 2) {
         state.charlotte.x += hdx * Math.min(1, dt * 3);
         state.charlotte.y += hdy * Math.min(1, dt * 3);
-        state.charlotte.flip = hdx > 0;
+        state.charlotte.flip = hdx < 0;
       } else {
         state.charlotte.flip = false;
       }
@@ -637,6 +1100,12 @@
       return;
     }
 
+    if (state.view === "bb" || state.view === "toiso") {
+      renderBlackBass();
+      if (state.view === "toiso") Scenes.drawSceneWipe(ctx, 1 - state.viewT, state.mode === "dock");
+      return;
+    }
+
     var isDock = state.mode === "dock";
     ctx.drawImage(isDock ? dockBackdrop : creekBackdrop, 0, 0);
 
@@ -738,11 +1207,18 @@
 
     if (state.softball.active) {
       var sb = state.softball;
-      GBA.ellipse(ctx, sb.x, sb.y + 3, 4, 2, "wd_0");
-      GBA.ellipse(ctx, sb.x, sb.y - sb.z, 4, 4, "out_gold");
-      GBA.ellipse(ctx, sb.x, sb.y - sb.z, 3, 3, "yel_2");
-      GBA.px(ctx, sb.x - 1, sb.y - sb.z - 1, "yel_3");
-      GBA.px(ctx, sb.x + 1, sb.y - sb.z, "red_1");
+      var bz = sb.z || 0;
+      if (!sb.inWater) GBA.ellipse(ctx, sb.x, sb.y + 3, 5, 2, "wd_0");
+      else GBA.ellipse(ctx, sb.x, sb.y + 2, 6, 2, "wat_4");
+      GBA.ellipse(ctx, sb.x, sb.y - bz, 5, 5, "out_gold");
+      GBA.ellipse(ctx, sb.x, sb.y - bz, 4, 4, "yel_2");
+      GBA.px(ctx, sb.x - 2, sb.y - bz - 2, "yel_3");
+      GBA.px(ctx, sb.x - 1, sb.y - bz - 2, "yel_3");
+      GBA.px(ctx, sb.x - 3, sb.y - bz, "red_1");
+      GBA.px(ctx, sb.x - 2, sb.y - bz + 1, "red_1");
+      GBA.px(ctx, sb.x + 2, sb.y - bz - 1, "red_1");
+      GBA.px(ctx, sb.x + 3, sb.y - bz, "red_1");
+      GBA.px(ctx, sb.x + 2, sb.y - bz + 1, "red_0");
     }
 
     for (var si = 0; si < state.splashes.length; si++) {
@@ -809,6 +1285,77 @@
       GBA.rect(ctx, 46, 389, Math.round(178 * (state.reelProgress / 100)), 3, "blu_2");
     }
 
+    if (state.throwAim) {
+      var prompt = "TAP ANYWHERE TO THROW BALL!";
+      var pw = GBA.measurePxText(prompt, 1) + 12;
+      var px0 = Math.round((240 - pw) / 2);
+      GBA.drawBeveledFrame(ctx, px0, 50, pw, 15, "yel_2");
+      GBA.drawPxText(ctx, prompt, px0 + 6, 55, "yel_3", 1);
+    }
+
+    if (state.fishPhase === "polaroid" && state.polaroidCatch) {
+      Scenes.drawPolaroidOverlay(ctx, state.polaroidCatch, state.polaroidTimer);
+    }
+
+    if (state.view === "tobb") {
+      Scenes.drawSceneWipe(ctx, state.viewT, state.mode === "dock");
+    }
+  }
+
+  function renderBlackBass() {
+    var isDock = state.mode === "dock";
+    var bb = state.bb;
+    if (!bb) {
+      ctx.fillStyle = isDock ? "#181838" : "#185068";
+      ctx.fillRect(0, 0, 240, 400);
+    } else {
+      bb.tension = state.tension;
+      if (state.fishPhase === "bb_fly" || state.fishPhase === "bb_enter") bb.rodBend = 0.1;
+      Scenes.drawBlackBassView(ctx, bb, state.time);
+    }
+
+    GBA.drawBeveledFrame(ctx, 6, 6, 228, 22, isDock ? "pnk_2" : null);
+    if (isDock) {
+      GBA.drawPxText(ctx, "7:42 PM  " + state.dockSpotName, 14, 11, "crm_3", 1);
+    } else {
+      GBA.drawPxText(ctx, "10:15 AM  " + state.creekSpotName, 14, 11, "crm_3", 1);
+    }
+    GBA.drawPxText(ctx, "BLACK BASS VIEW", 14, 19, isDock ? "sun_2" : "grn_4", 1);
+    GBA.drawPxText(ctx, "CATCH:" + String(save.totalCatches).padStart(2, "0") + "  BOND:" + save.bond, 112, 19, "yel_3", 1);
+
+    if (state.toastTimer > 0 && state.fishPhase !== "polaroid") {
+      var tw = GBA.measurePxText(state.toast, 1) + 12;
+      var tx = Math.round((240 - tw) / 2);
+      GBA.drawBeveledFrame(ctx, tx, 32, tw, 15, isDock ? "pnk_2" : null);
+      GBA.drawPxText(ctx, state.toast, tx + 6, 37, "yel_3", 1);
+    }
+
+    GBA.drawBeveledFrame(ctx, 10, 368, 220, 26, isDock ? "pnk_2" : null);
+    var fighting = state.fishPhase === "reeling" || state.fishPhase === "strike";
+    var label = fighting ? "TENSION" : "REEL";
+    GBA.drawPxText(ctx, label, 16, 378, isDock ? "pnk_3" : "crm_3", 1);
+    var segCount = 16;
+    var segX0 = 62;
+    var segW = 8;
+    var segGap = 2;
+    var fillVal = fighting ? state.tension : (state.fishPhase === "bb_work" && state.input.primary ? 0.45 : 0.08);
+    var activeSegs = Math.round(fillVal * segCount);
+    for (var s = 0; s < segCount; s++) {
+      var sx2 = segX0 + s * (segW + segGap);
+      var segCol = "ui_slot";
+      if (s < activeSegs) {
+        if (s < 6) segCol = "grn_4";
+        else if (s < 11) segCol = "yel_2";
+        else if (s < 14) segCol = "sun_1";
+        else segCol = "red_1";
+      }
+      GBA.rect(ctx, sx2, 376, segW, 11, segCol);
+    }
+    if (state.fishPhase === "reeling") {
+      GBA.rect(ctx, 62, 389, 150, 3, "ui_slot");
+      GBA.rect(ctx, 62, 389, Math.round(150 * (state.reelProgress / 100)), 3, "blu_2");
+    }
+
     if (state.fishPhase === "polaroid" && state.polaroidCatch) {
       Scenes.drawPolaroidOverlay(ctx, state.polaroidCatch, state.polaroidTimer);
     }
@@ -843,8 +1390,20 @@
     releaseCast();
   });
 
-  btnBall.addEventListener("click", tossSoftball);
-  btnTreat.addEventListener("click", giveTreat);
+  btnBall.addEventListener("click", function () {
+    if (state.view === "bb" || state.view === "tobb") {
+      returnToShore("PULLED IN - BACK TO SHORE");
+      return;
+    }
+    tossSoftball();
+  });
+  btnTreat.addEventListener("click", function () {
+    if (state.view === "bb") {
+      twitchLure();
+      return;
+    }
+    giveTreat();
+  });
 
   bindHoldButton(btnBoatLeft, function () { state.input.left = true; }, function () { state.input.left = false; });
   bindHoldButton(btnBoatRight, function () { state.input.right = true; }, function () { state.input.right = false; });
@@ -872,7 +1431,16 @@
       else if (rx > 0.55) state.input.right = true;
     } else if (state.mode === "trail") {
       state.input.walk = true;
-    } else {
+    } else if (state.throwAim && state.view === "iso") {
+      var tx = (e.clientX - rect.left) / rect.width * 240;
+      var ty = (e.clientY - rect.top) / rect.height * 400;
+      throwSoftballTo(tx, ty);
+    } else if (state.fishPhase === "polaroid") {
+      dismissPolaroid();
+    } else if (state.view === "bb") {
+      state.input.primary = true;
+      if (state.fishPhase === "strike") hookFish();
+    } else if (state.view === "iso") {
       state.input.primary = true;
       startCast();
     }

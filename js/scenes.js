@@ -1,4 +1,4 @@
-/* v5 Sweet Spot Peak GBA Scenes (240x400), Sprite Engine & Pixel Polaroid Card */
+/* v5 Sweet Spot Peak GBA Scenes (240x400), v6 7-Frame Sprite Engine, SNES Black Bass View & Pixel Polaroid Card */
 (function (global) {
   "use strict";
 
@@ -505,15 +505,15 @@
     }
   }
 
-  // Charlotte v5 Sprite Loader (336x44 = 6 frames of 56x44)
-  // 0=Idle/Sit, 1=Sniff/Point, 2=Wag/Bark, 3=Splash/Fetch, 4=Softball Chase, 5=Night Pink LED
+  // Charlotte v6 Sprite Loader (392x44 = 7 frames of 56x44)
+  // 0=Idle/Sit, 1=Sniff/Point, 2=Wag/Bark, 3=Splash/Fetch, 4=Clean Sprint/Chase (NO BALL), 5=Night Pink LED, 6=Carry Yellow Softball in Mouth
   var charlotteImg = new Image();
   var charlotteReady = false;
   charlotteImg.onload = function () { charlotteReady = true; };
   charlotteImg.src = "assets/charlotte-sprites.png";
 
   function drawCharlotte(ctx, frameIdx, cx, cy, flipH, isNight) {
-    var f = Math.max(0, Math.min(5, frameIdx | 0));
+    var f = Math.max(0, Math.min(6, frameIdx | 0));
     var x = Math.round(cx - 28);
     var y = Math.round(cy - 36);
 
@@ -666,6 +666,332 @@
     }
   }
 
+
+  // =========================================================================
+  // SNES "Bassin's Black Bass" First-Person / Over-the-Water Lure View
+  // Layout (240x400): horizon 0..48, water 48..338, foreground rod, HUD bars.
+  // =========================================================================
+  var BB_HORIZON = 48;
+  var BB_WATER_BOTTOM = 340;
+
+  function bbWaterColor(isDock, y) {
+    if (isDock) {
+      if (y < 110) return "twi_2";
+      if (y < 180) return "twi_1";
+      if (y < 260) return "wat_0";
+      return "out_water";
+    }
+    if (y < 120) return "wat_3";
+    if (y < 210) return "wat_2";
+    if (y < 290) return "wat_1";
+    return "wat_0";
+  }
+
+  function drawBlackBassHorizon(ctx, isDock, time) {
+    if (isDock) {
+      GBA.fillGbaBandedSky(ctx, [
+        [0, 8, "twi_0"],
+        [8, 16, "twi_1"],
+        [16, 24, "twi_3"],
+        [24, 32, "twi_4"],
+        [32, 40, "sun_0"],
+        [40, BB_HORIZON, "sun_1"]
+      ], 0, W, 3);
+      GBA.ellipse(ctx, 168, 36, 9, 7, "sun_2");
+      GBA.ellipse(ctx, 168, 36, 5, 4, "sun_3");
+    } else {
+      GBA.fillGbaBandedSky(ctx, [
+        [0, 16, "sky_day_0"],
+        [16, 32, "sky_day_1"],
+        [32, BB_HORIZON, "sky_day_2"]
+      ], 0, W, 3);
+      GBA.ellipse(ctx, 196, 14, 6, 6, "yel_3");
+    }
+    // Far bank + Jordan Lake loblolly pines
+    var bank = isDock ? "mtn_0" : "hill_far_0";
+    var pine = isDock ? "mtn_1" : "grn_0";
+    var pineHi = isDock ? "twi_1" : "grn_1";
+    for (var x = 0; x < W; x++) {
+      var hill = 34 - Math.floor(3 * Math.sin(x * 0.05) + 2 * Math.cos(x * 0.11));
+      GBA.rect(ctx, x, hill, 1, BB_HORIZON - hill, bank);
+    }
+    for (var px = 4; px < W; px += 11) {
+      var ph = 10 + ((px * 7) % 9);
+      var base = BB_HORIZON - 1;
+      for (var k = 0; k < ph; k++) {
+        var half = Math.max(1, Math.round((k / ph) * 4));
+        GBA.rect(ctx, px - half, base - ph + k, half * 2 + 1, 1, k < 3 ? pineHi : pine);
+      }
+      GBA.rect(ctx, px, base - 2, 1, 3, "out_wood");
+    }
+    // Shoreline lip
+    GBA.rect(ctx, 0, BB_HORIZON - 2, W, 2, isDock ? "twi_0" : "grn_1");
+    GBA.rect(ctx, 0, BB_HORIZON, W, 1, isDock ? "sun_1" : "wat_4");
+  }
+
+  function drawSubmergedLog(ctx, isDock, time) {
+    var x0 = 26, y0 = 78, x1 = 128, y1 = 118;
+    for (var i = 0; i <= 46; i++) {
+      var t = i / 46;
+      var lx = Math.round(x0 + (x1 - x0) * t);
+      var ly = Math.round(y0 + (y1 - y0) * t + Math.sin(t * 6) * 1.4);
+      var rad = Math.round(6 - t * 2);
+      GBA.rect(ctx, lx, ly - rad, 3, rad * 2, isDock ? "out_wood" : "wd_0");
+      GBA.rect(ctx, lx, ly - rad + 1, 3, Math.max(1, rad * 2 - 2), isDock ? "wd_1" : "wd_2");
+      if (i % 7 === 0) GBA.rect(ctx, lx, ly - 1, 2, 1, "grn_1");
+    }
+    // Broken branch
+    GBA.line(ctx, 78, 98, 92, 84, isDock ? "wd_1" : "wd_2");
+    GBA.line(ctx, 79, 99, 93, 85, "grn_1");
+    // Root flare
+    GBA.line(ctx, 28, 80, 16, 72, "wd_1");
+    GBA.line(ctx, 28, 82, 18, 90, "wd_0");
+  }
+
+  function drawLilyCluster(ctx, cx, cy, isDock) {
+    var pads = [[0, 0, 7], [12, 4, 6], [-10, 6, 5], [6, 10, 5], [-4, -7, 4]];
+    for (var i = 0; i < pads.length; i++) {
+      var p = pads[i];
+      GBA.ellipse(ctx, cx + p[0], cy + p[1] + 1, p[2] + 1, Math.max(2, Math.round(p[2] * 0.55)), isDock ? "out_water" : "wat_0");
+      GBA.ellipse(ctx, cx + p[0], cy + p[1], p[2], Math.max(2, Math.round(p[2] * 0.5)), isDock ? "grn_1" : "grn_2");
+      GBA.rect(ctx, cx + p[0] + 1, cy + p[1] - 1, 2, 1, isDock ? "twi_1" : "wat_2");
+    }
+    GBA.rect(ctx, cx + 11, cy + 1, 2, 2, "pnk_3");
+    GBA.px(ctx, cx - 9, cy + 4, "pnk_2");
+  }
+
+  function drawMossBoulder(ctx, cx, cy, rx, ry, isDock) {
+    GBA.ellipse(ctx, cx, cy + 2, rx + 1, ry + 1, isDock ? "out_water" : "wat_0");
+    GBA.ellipse(ctx, cx, cy, rx, ry, "wat_sub_stn");
+    GBA.ellipse(ctx, cx - 1, cy - 1, Math.max(2, rx - 2), Math.max(2, ry - 1), isDock ? "stn_0" : "stn_1");
+    GBA.rect(ctx, cx - Math.floor(rx * 0.4), cy - Math.floor(ry * 0.5), Math.max(3, rx - 2), 2, "grn_1");
+    GBA.px(ctx, cx - 2, cy - Math.floor(ry * 0.4), "grn_2");
+  }
+
+  function drawFishShadow(ctx, fish, time, isDock) {
+    var s = fish.size;
+    var dir = fish.vx >= 0 ? 1 : -1;
+    var x = Math.round(fish.x);
+    var y = Math.round(fish.y + Math.sin(time * 3 + fish.phase) * 1.2);
+    var body = isDock ? "twi_0" : "out_water";
+    var core = isDock ? "twi_0" : "out_water";
+    var len = Math.round(11 * s);
+    var hgt = Math.max(2, Math.round(3.4 * s));
+    GBA.ellipse(ctx, x, y, len, hgt, body);
+    GBA.ellipse(ctx, x + dir, y, Math.max(2, len - 4), Math.max(1, hgt - 1), core);
+    // Tail
+    GBA.rect(ctx, x - dir * (len + 1), y - hgt, 3, hgt, body);
+    GBA.rect(ctx, x - dir * (len + 1), y + 1, 3, hgt, body);
+    // Dorsal hint
+    GBA.rect(ctx, x - 2, y - hgt - 2, Math.max(3, Math.round(4 * s)), 2, body);
+    if (fish.kind === "cat") {
+      GBA.px(ctx, x + dir * (len - 1), y + 1, "stn_2");
+      GBA.px(ctx, x + dir * (len + 1), y + 2, "stn_1");
+    }
+    if (fish.alert) {
+      GBA.px(ctx, x + dir * (len - 2), y - 1, "yel_3");
+    }
+  }
+
+  function drawCrankbait(ctx, x, y, time, moving, isDock) {
+    x = Math.round(x); y = Math.round(y);
+    if (moving) {
+      GBA.rect(ctx, x - 7, y + 3, 5, 1, isDock ? "sun_1" : "wat_4");
+      GBA.rect(ctx, x - 12, y + 5, 4, 1, isDock ? "twi_3" : "blu_3");
+      GBA.px(ctx, x + 6, y + 2, "crm_3");
+    }
+    GBA.ellipse(ctx, x, y, 6, 3, "out_char");
+    GBA.ellipse(ctx, x, y, 5, 2, "red_1");
+    GBA.rect(ctx, x - 3, y, 7, 2, "crm_3");
+    GBA.px(ctx, x + 3, y - 1, "yel_3");
+    // Lip
+    GBA.rect(ctx, x + 5, y + 1, 3, 1, "slv_1");
+    // Treble hook
+    GBA.px(ctx, x - 1, y + 3, "slv_0");
+    GBA.px(ctx, x + 1, y + 4, "slv_1");
+  }
+
+  function drawRodForeground(ctx, bb, isDock) {
+    var tension = bb.tension || 0;
+    var bend = Math.max(0, Math.min(1, bb.rodBend || 0));
+    var baseX = 118;
+    var baseY = 366;
+    var tipX = Math.round(126 + (bb.fishSide || 0) * 16 * bend + bend * 10);
+    var tipY = Math.round(292 + bend * 28);
+    // Cork handle
+    GBA.rect(ctx, baseX - 5, 338, 12, 28, "out_wood");
+    GBA.rect(ctx, baseX - 4, 339, 10, 26, "wd_3");
+    GBA.rect(ctx, baseX - 3, 340, 3, 24, "wd_4");
+    GBA.rect(ctx, baseX - 6, 348, 14, 5, "slv_0");
+    GBA.rect(ctx, baseX - 5, 349, 12, 3, "slv_1");
+    // Reel
+    GBA.ellipse(ctx, baseX + 10, 352, 7, 6, "out_char");
+    GBA.ellipse(ctx, baseX + 10, 352, 5, 4, "slv_0");
+    GBA.ellipse(ctx, baseX + 10, 352, 2, 2, "slv_1");
+    GBA.rect(ctx, baseX + 14, 350, 4, 2, "yel_2");
+
+    // Blank bends as a quadratic curve
+    var cx = Math.round((baseX + tipX) / 2 + bend * 18 + (bb.fishSide || 0) * 8);
+    var cy = Math.round((baseY - 28 + tipY) / 2 + bend * 6);
+    GBA.drawParabolicCurve(ctx, baseX, 338, cx, cy, tipX, tipY, "out_char", 28);
+    GBA.drawParabolicCurve(ctx, baseX + 1, 338, cx + 1, cy, tipX + 1, tipY, isDock ? "wd_2" : "tan_2", 28);
+    GBA.rect(ctx, tipX - 1, tipY - 1, 3, 3, "red_1");
+    bb.tipX = tipX;
+    bb.tipY = tipY;
+  }
+
+  function drawCharlotteCameo(ctx, bb, isDock, time) {
+    var react = bb.cameo || "idle";
+    var bob = Math.round(Math.sin(time * (react === "strike" ? 16 : 3)) * (react === "idle" ? 1 : 2));
+    var cx = 206;
+    var cy = 352 + bob;
+    if (react === "strike") cy -= 4;
+    // Peeking head/ears from bottom-right, drawn from the sprite sheet head crop.
+    if (charlotteReady) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(168, 312, 72, 30);
+      ctx.clip();
+      ctx.imageSmoothingEnabled = false;
+      var frame = react === "strike" || react === "nibble" ? 2 : 0;
+      // Place sprite so the head sits in the corner.
+      ctx.drawImage(charlotteImg, frame * 56, 0, 56, 44, cx - 36, cy - 42, 72, 56);
+      if (isDock) {
+        GBA.rect(ctx, cx - 2, cy - 12, 12, 3, "pnk_2");
+        GBA.rect(ctx, cx, cy - 11, 8, 1, "pnk_4");
+      }
+      ctx.restore();
+    } else {
+      GBA.ellipse(ctx, cx, cy - 8, 12, 9, "tan_2");
+    }
+    if (react === "strike") {
+      GBA.rect(ctx, 176, 314, 16, 12, "out_char");
+      GBA.rect(ctx, 177, 315, 14, 10, "crm_3");
+      GBA.rect(ctx, 183, 317, 2, 5, "red_1");
+      GBA.rect(ctx, 183, 323, 2, 1, "red_1");
+    }
+  }
+
+  function drawBlackBassView(ctx, bb, time) {
+    var isDock = !!bb.isDock;
+    // Water field
+    for (var y = BB_HORIZON; y < BB_WATER_BOTTOM; y++) {
+      GBA.rect(ctx, 0, y, W, 1, bbWaterColor(isDock, y));
+    }
+    // Subtle depth dither bands
+    for (var dy = BB_HORIZON + 8; dy < BB_WATER_BOTTOM; dy += 2) {
+      for (var dx = (dy & 2); dx < W; dx += 4) {
+        if (GBA.bayer4(dx, dy) > 0.78) GBA.px(ctx, dx, dy, isDock ? "twi_1" : "wat_3");
+      }
+    }
+    drawBlackBassHorizon(ctx, isDock, time);
+
+    // Drifting current lines & shimmers
+    for (var c = 0; c < 9; c++) {
+      var cy = 70 + c * 28;
+      var drift = (time * (8 + c) + c * 30) % 260;
+      var cx = Math.round(drift - 10);
+      GBA.rect(ctx, cx, cy, 16, 1, isDock ? "twi_3" : "wat_4");
+      GBA.rect(ctx, cx + 5, cy, 6, 1, isDock ? "sun_1" : "blu_3");
+      var cx2 = Math.round((drift + 110) % 260 - 10);
+      GBA.rect(ctx, cx2, cy + 12, 10, 1, isDock ? "twi_2" : "wat_3");
+    }
+
+    // Jordan Lake cover
+    drawSubmergedLog(ctx, isDock, time);
+    drawLilyCluster(ctx, 186, 96, isDock);
+    drawLilyCluster(ctx, 168, 168, isDock);
+    drawMossBoulder(ctx, 48, 168, 16, 9, isDock);
+    drawMossBoulder(ctx, 196, 214, 18, 10, isDock);
+    drawMossBoulder(ctx, 78, 246, 13, 7, isDock);
+    drawMossBoulder(ctx, 150, 132, 9, 5, isDock);
+
+    // Lantern reflection at sunset dock
+    if (isDock) {
+      for (var ly = 56; ly < 250; ly += 3) {
+        var spread = 3 + (ly - 56) * 0.03;
+        if ((ly + Math.floor(time * 8)) % 6 < 3) {
+          GBA.rect(ctx, Math.round(40 - spread), ly, Math.round(spread * 2), 1, ly < 140 ? "sun_2" : "sun_0");
+        }
+      }
+    }
+
+    // Fish shadows
+    if (bb.fish) {
+      for (var i = 0; i < bb.fish.length; i++) {
+        if (!bb.fish[i].hidden) drawFishShadow(ctx, bb.fish[i], time, isDock);
+      }
+    }
+    if (bb.leap) {
+      var lp = bb.leap;
+      ctx.save();
+      ctx.translate(Math.round(lp.x), Math.round(lp.y));
+      // leaping fish drawn with species colors via simple body
+      GBA.ellipse(ctx, 0, 0, 12, 5, "crm_3");
+      GBA.ellipse(ctx, 0, -1, 10, 3, isDock ? "slv_1" : "grn_3");
+      GBA.rect(ctx, -14, -4, 4, 3, "grn_1");
+      GBA.rect(ctx, -14, 2, 4, 3, "grn_1");
+      GBA.px(ctx, 7, -2, "yel_3");
+      ctx.restore();
+      GBA.ellipse(ctx, lp.x, lp.baseY, 10, 3, "crm_3");
+    }
+
+    // Ripples / splashes local to view
+    if (bb.rings) {
+      for (var r = 0; r < bb.rings.length; r++) {
+        var rg = bb.rings[r];
+        GBA.ellipse(ctx, rg.x, rg.y, Math.round(rg.r), Math.max(2, Math.round(rg.r * 0.45)), rg.col || "crm_3");
+        GBA.ellipse(ctx, rg.x, rg.y, Math.max(1, Math.round(rg.r - 2)), Math.max(1, Math.round(rg.r * 0.45 - 1)), isDock ? "twi_1" : "wat_2");
+      }
+    }
+
+    // Lure
+    if (bb.lureVisible) {
+      drawCrankbait(ctx, bb.lureX, bb.lureY, time, bb.lureMoving, isDock);
+    }
+
+    // Strike flash
+    if (bb.strikeFlash > 0) {
+      var fx = Math.round(bb.lureX);
+      var fy = Math.round(bb.lureY);
+      GBA.ellipse(ctx, fx, fy, 16, 7, "crm_3");
+      GBA.ellipse(ctx, fx, fy, 11, 5, isDock ? "sun_2" : "wat_4");
+      if (Math.floor(time * 10) % 2 === 0) {
+        GBA.rect(ctx, fx - 8, fy - 28, 16, 14, "out_char");
+        GBA.rect(ctx, fx - 7, fy - 27, 14, 12, "crm_3");
+        GBA.rect(ctx, fx - 1, fy - 25, 2, 6, "red_1");
+        GBA.rect(ctx, fx - 1, fy - 18, 2, 2, "red_1");
+      }
+    }
+
+    // Foreground water lip sits behind the rod so the rod tip stays visible.
+    GBA.rect(ctx, 0, BB_WATER_BOTTOM, W, 28, isDock ? "out_water" : "wat_0");
+    for (var wx = 0; wx < W; wx += 8) {
+      GBA.rect(ctx, wx, BB_WATER_BOTTOM, 5, 1, isDock ? "twi_2" : "wat_2");
+    }
+
+    drawRodForeground(ctx, bb, isDock);
+
+    // Line from rod tip to lure
+    if (bb.lureVisible && bb.tipX != null) {
+      var sag = bb.phase === "reeling" ? 2 : 8;
+      var mx = Math.round((bb.tipX + bb.lureX) / 2);
+      var my = Math.round((bb.tipY + bb.lureY) / 2 + sag);
+      GBA.drawParabolicCurve(ctx, bb.tipX, bb.tipY, mx, my, Math.round(bb.lureX), Math.round(bb.lureY), "crm_3", 24);
+    }
+
+    drawCharlotteCameo(ctx, bb, isDock, time);
+  }
+
+  function drawSceneWipe(ctx, t, isDock) {
+    // Smooth vertical pixel wipe, t 0..1
+    var h = Math.round(Math.max(0, Math.min(1, t)) * H);
+    for (var y = 0; y < h; y += 2) {
+      GBA.rect(ctx, 0, y, W, 2, isDock ? "twi_0" : "wat_0");
+      if ((y & 3) === 0) GBA.rect(ctx, 0, y, W, 1, isDock ? "sun_0" : "wat_3");
+    }
+  }
+
   global.Scenes = {
     W: W,
     H: H,
@@ -675,6 +1001,10 @@
     drawAngler: drawAngler,
     drawCharlotte: drawCharlotte,
     drawPolaroidPhotoContents: drawPolaroidPhotoContents,
-    drawPolaroidOverlay: drawPolaroidOverlay
+    drawPolaroidOverlay: drawPolaroidOverlay,
+    drawBlackBassView: drawBlackBassView,
+    drawSceneWipe: drawSceneWipe,
+    spriteReady: function () { return charlotteReady; },
+    spriteImage: function () { return charlotteImg; }
   };
 })(window);

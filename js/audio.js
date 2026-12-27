@@ -120,6 +120,10 @@
     playStep: function () {
       noise(0.045, 0.07, 0, 520);
     },
+    playChirp: function () {
+      tone("triangle", 980, 1320, 0.06, 0.09, 0);
+      tone("triangle", 1320, 1560, 0.07, 0.08, 0.06);
+    },
     playBoatSplash: function () {
       noise(0.11, 0.08, 0, 950);
       tone("sine", 280, 440, 0.08, 0.06, 0);

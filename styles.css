@@ -330,3 +330,10 @@ html, body {
     font-size: 14px;
   }
 }
+
+.gba-btn.aiming {
+  background: #604808;
+  border-color: #F8F898;
+  color: #F8F898;
+  box-shadow: inset 0 2px 0 #F0E028, inset 0 -3px 0 #382010;
+}
