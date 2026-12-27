@@ -1,16 +1,21 @@
-/* Charlotte Fishing — Overcast 3rd-Person Jordan Lake Boat + Underwater Lure + Cozy Shack */
+/* Charlotte Fishing v8 — Three.js WebGL2 3D PBR Overcast Jordan Lake Controller */
 (function (global) {
   "use strict";
 
   var canvas = document.getElementById("gameCanvas");
-  var ctx = canvas.getContext("2d");
-  ctx.imageSmoothingEnabled = false;
+  var minimapCanvas = document.getElementById("minimapCanvas");
+  var miniCtx = minimapCanvas.getContext("2d");
 
   var shackCanvas = document.getElementById("shackCanvas");
   var shackCtx = shackCanvas.getContext("2d");
   shackCtx.imageSmoothingEnabled = false;
 
+  var catchFishCanvas = document.getElementById("catchFishCanvas");
+  var catchFishCtx = catchFishCanvas.getContext("2d");
+  catchFishCtx.imageSmoothingEnabled = false;
+
   var save = FishDB.loadSave();
+  var scene3d = new global.Scene3DEngine(canvas);
 
   // DOM Elements
   var tabBoat = document.getElementById("tabBoat");
@@ -18,6 +23,25 @@
   var btnAlbum = document.getElementById("btnAlbum");
   var cashPill = document.getElementById("cashPill");
   var btnSfx = document.getElementById("btnSfx");
+
+  var hudCove = document.getElementById("hudCove");
+  var hudBuff = document.getElementById("hudBuff");
+  var hudBanner = document.getElementById("hudBanner");
+  var hudCastWrap = document.getElementById("hudCastWrap");
+  var hudCastFill = document.getElementById("hudCastFill");
+  var hudStrikeBanner = document.getElementById("hudStrikeBanner");
+  var hudReelPanel = document.getElementById("hudReelPanel");
+  var hudReelFill = document.getElementById("hudReelFill");
+  var hudTensionLbl = document.getElementById("hudTensionLbl");
+  var hudTensionFill = document.getElementById("hudTensionFill");
+
+  var hudPolaroid = document.getElementById("hudPolaroid");
+  var catchPbBadge = document.getElementById("catchPbBadge");
+  var catchToyBadge = document.getElementById("catchToyBadge");
+  var catchName = document.getElementById("catchName");
+  var catchMeasure = document.getElementById("catchMeasure");
+  var catchSpot = document.getElementById("catchSpot");
+  var catchCash = document.getElementById("catchCash");
 
   var ctrlBoat = document.getElementById("ctrlBoat");
   var ctrlFishing = document.getElementById("ctrlFishing");
@@ -44,7 +68,7 @@
   var state = {
     time: 0,
     boat: Modes.createBoatMode(),
-    view: "boat", // boat | bb
+    view: "boat",      // boat | bb
     fishPhase: "idle", // idle | casting | bb_fly | bb_work | strike | reeling | polaroid
     castPower: 0,
     castDir: 1,
@@ -70,16 +94,11 @@
     }
   }
 
-  function addHearts(x, y, count) {
-    for (var i = 0; i < (count || 4); i++) {
-      state.hearts.push({
-        x: x + (Math.random() * 24 - 12),
-        y: y - 10 + (Math.random() * 8 - 4),
-        vy: -22 - Math.random() * 14,
-        life: 0,
-        maxLife: 1.05 + Math.random() * 0.4
-      });
+  function lureWorldPos() {
+    if (scene3d && scene3d.lureGroup) {
+      return scene3d.lureGroup.position;
     }
+    return { x: state.boat.x * 0.65, y: 0, z: state.boat.y * 0.65 - 6 };
   }
 
   function petCharlotte(fromShack) {
@@ -88,16 +107,16 @@
     vibrate(25);
     save.pets = (save.pets || 0) + 1;
     FishDB.writeSave(save);
-    state.boat.petTimer = 1.8;
+    state.boat.petTimer = 2.0;
     state.boat.petBuffTimer = 30.0;
+    scene3d.spawnPetHearts(8);
     if (fromShack) {
       state.shackPetAnim = 1.8;
       shackMsg.textContent = "GOOD GIRL CHARLOTTE! +15% BIG FISH BUFF!";
       updateShackStats();
     } else {
-      addHearts(136, 272, 5);
-      state.boat.bannerMsg = "CHARLOTTE LOVES THAT! +15% BIG FISH";
-      state.boat.bannerTimer = 2.4;
+      state.boat.bannerMsg = "CHARLOTTE LOVES THAT! BIG+15% BUFF ACTIVE";
+      state.boat.bannerTimer = 2.6;
     }
     syncUI();
   }
@@ -117,6 +136,21 @@
       btnUnanchor.textContent = "DRIVE";
       btnPet.innerHTML = '<span class="btn-icon">♥</span> PET';
     }
+
+    // Buff pill (shows total big-fish boost when petted or toy equipped)
+    var bigPct = Math.round(FishDB.getBigFishBoost(save, state.boat.petBuffTimer > 0) * 100);
+    if (bigPct > 0) {
+      hudBuff.classList.remove("hidden");
+      hudBuff.textContent = "♥ BIG+" + bigPct + "%";
+    } else {
+      hudBuff.classList.add("hidden");
+    }
+
+    // HUD phase panels
+    hudCastWrap.classList.toggle("hidden", state.fishPhase !== "casting");
+    hudStrikeBanner.classList.toggle("hidden", state.fishPhase !== "strike");
+    hudReelPanel.classList.toggle("hidden", state.fishPhase !== "reeling");
+    hudPolaroid.classList.toggle("hidden", state.fishPhase !== "polaroid");
 
     btnPrimary.classList.remove("strike-pulse", "reel-mode");
     if (state.fishPhase === "polaroid") {
@@ -158,12 +192,14 @@
     state.input.primary = false;
     Modes.toggleAnchor(state.boat);
     AudioSFX.playBoatSplash();
+    scene3d.spawnRipple(state.boat.x * 0.65, state.boat.y * 0.65, 5.2, 0xCBD5D6, 1.6);
+    scene3d.spawnSplash(state.boat.x * 0.65, 0.1, state.boat.y * 0.65 - 1.5, 10);
     vibrate(30);
     syncUI();
   }
 
   // =========================================================================
-  // BOAT FISHING & OVERCAST UNDERWATER LURE VIEW
+  // BOAT FISHING & 3D LURE LOOP
   // =========================================================================
   function startCast() {
     if (!state.boat.anchored) return;
@@ -177,7 +213,7 @@
     }
     if (state.fishPhase === "idle") {
       state.fishPhase = "casting";
-      state.castPower = 0.1;
+      state.castPower = 0.12;
       state.castDir = 1;
       syncUI();
     }
@@ -244,18 +280,14 @@
     syncUI();
   }
 
-  function bbRing(x, y, maxR, col) {
-    if (!state.bb) return;
-    state.bb.rings.push({ x: x, y: y, r: 2, maxR: maxR || 14, col: col || "ov_wake" });
-  }
-
   function twitchLure() {
     if (state.view !== "bb" || !state.bb) return;
     if (state.fishPhase !== "bb_work") return;
     state.bb.twitch = 0.3;
     state.bb.lureY = Math.min(276, state.bb.lureY + 6);
     state.bb.interest += 0.42;
-    bbRing(state.bb.lureX, state.bb.lureY, 13, "ov_wake");
+    var lp = lureWorldPos();
+    scene3d.spawnRipple(lp.x, lp.z, 2.4, 0xCBD5D6, 1.0);
     AudioSFX.playNibble();
   }
 
@@ -267,7 +299,10 @@
     state.fishRunTimer = 1.0;
     AudioSFX.playBark();
     vibrate(35);
-    if (state.bb) bbRing(state.bb.lureX, state.bb.lureY, 24, "shack_lamp");
+    var lp = lureWorldPos();
+    scene3d.triggerShake(0.28, 4.5);
+    scene3d.spawnRipple(lp.x, lp.z, 4.6, 0xFFB347, 1.3);
+    scene3d.spawnSplash(lp.x, 0.1, lp.z, 16);
     syncUI();
   }
 
@@ -278,9 +313,21 @@
     state.input.primary = false;
     if (msg) {
       state.boat.bannerMsg = msg;
-      state.boat.bannerTimer = 2.0;
+      state.boat.bannerTimer = 2.2;
     }
     syncUI();
+  }
+
+  function renderCatchPolaroidCard(c) {
+    GBA.rect(catchFishCtx, 0, 0, 192, 128, "ov_wat_mid");
+    GBA.rect(catchFishCtx, 0, 0, 192, 36, "ov_sky_1");
+    FishDB.drawPixelFish(catchFishCtx, c.speciesId, 96, 74, 3.6);
+    catchPbBadge.classList.toggle("hidden", !c.isPB);
+    catchToyBadge.classList.toggle("hidden", !c.toyBoosted);
+    catchName.textContent = c.name;
+    catchMeasure.textContent = c.weightLabel + " • " + c.inches + " IN";
+    catchSpot.textContent = c.spotLabel;
+    catchCash.textContent = "EARNED +$" + c.cash;
   }
 
   function landCatch() {
@@ -292,11 +339,13 @@
     state.view = "boat";
     state.bb = null;
     state.fishPhase = "polaroid";
-    state.boat.barkTimer = 2.0;
+    state.boat.barkTimer = 2.4;
+    renderCatchPolaroidCard(caught);
     AudioSFX.playCatch(isPB);
     setTimeout(function () { AudioSFX.playShutter(); }, 320);
     vibrate([30, 40, 80]);
-    addHearts(136, 272, 5);
+    scene3d.triggerShake(caught.isTrophy || isPB ? 0.34 : 0.16, 4.0);
+    scene3d.spawnCatchSparkles();
     syncUI();
   }
 
@@ -311,288 +360,233 @@
   }
 
   // =========================================================================
+  // MINIMAP RENDERER (Crisp Brass-Framed Jordan Lake Radar)
+  // =========================================================================
+  function renderMinimap() {
+    var w = minimapCanvas.width;
+    var h = minimapCanvas.height;
+    miniCtx.clearRect(0, 0, w, h);
+
+    // Dark overcast lake water background
+    miniCtx.fillStyle = "#16262E";
+    miniCtx.fillRect(0, 0, w, h);
+
+    // Shoreline border
+    miniCtx.strokeStyle = "#3B524A";
+    miniCtx.lineWidth = 3;
+    miniCtx.strokeRect(3, 3, w - 6, h - 6);
+
+    function mapX(wx) { return ((wx + 240) / 480) * (w - 12) + 6; }
+    function mapY(wy) { return ((wy + 500) / 565) * (h - 12) + 6; }
+
+    // 5 Jordan Lake Cove Hotspots
+    var spots = FishDB.LAKE_SPOTS;
+    for (var i = 0; i < spots.length; i++) {
+      var sp = spots[i];
+      var sx = mapX(sp.x);
+      var sy = mapY(sp.y);
+      var active = state.boat.nearestSpot && state.boat.nearestSpot.id === sp.id && state.boat.inHotspot;
+      miniCtx.beginPath();
+      miniCtx.arc(sx, sy, active ? 6.5 : 4.5, 0, Math.PI * 2);
+      miniCtx.fillStyle = active ? "rgba(94, 234, 212, 0.35)" : "rgba(255, 179, 71, 0.25)";
+      miniCtx.fill();
+      miniCtx.strokeStyle = active ? "#5EEAD4" : "#FFB347";
+      miniCtx.lineWidth = 1.3;
+      miniCtx.stroke();
+    }
+
+    // Boat heading triangle
+    var bx = mapX(state.boat.x);
+    var by = mapY(state.boat.y);
+    miniCtx.save();
+    miniCtx.translate(bx, by);
+    miniCtx.rotate(state.boat.angle);
+    miniCtx.beginPath();
+    miniCtx.moveTo(0, -6);
+    miniCtx.lineTo(4.2, 5);
+    miniCtx.lineTo(-4.2, 5);
+    miniCtx.closePath();
+    miniCtx.fillStyle = "#FF4DA6";
+    miniCtx.fill();
+    miniCtx.strokeStyle = "#FFFFFF";
+    miniCtx.lineWidth = 1;
+    miniCtx.stroke();
+    miniCtx.restore();
+  }
+
+  // =========================================================================
   // MAIN UPDATE LOOP
   // =========================================================================
   function update(dt) {
     state.time += dt;
     if (state.shackPetAnim > 0) state.shackPetAnim = Math.max(0, state.shackPetAnim - dt);
 
-    // Floating hearts
-    for (var hi = state.hearts.length - 1; hi >= 0; hi--) {
-      var h = state.hearts[hi];
-      h.life += dt;
-      h.y += h.vy * dt;
-      if (h.life >= h.maxLife) state.hearts.splice(hi, 1);
-    }
-
     if (state.shackOpen) {
       Modes.renderShackScene(shackCtx, save, state.time, state.shackPetAnim);
     }
 
-    // Update 3rd-person Jordan Lake boat
+    // Update Boat Physics & Cove Proximity
     if (state.view === "boat") {
       Modes.updateBoatMode(state.boat, dt, state.input);
       if (state.fishPhase === "casting") {
         state.castPower += state.castDir * dt * 1.45;
         if (state.castPower >= 1) { state.castPower = 1; state.castDir = -1; }
         if (state.castPower <= 0.1) { state.castPower = 0.1; state.castDir = 1; }
+        hudCastFill.style.width = Math.round(state.castPower * 100) + "%";
       } else if (state.fishPhase === "polaroid") {
         state.polaroidTimer += dt;
       }
-      return;
-    }
+    } else if (state.bb) {
+      var bb = state.bb;
+      if (state.fishPhase === "bb_fly") {
+        bb.flyT += dt * 1.9;
+        bb.lureY = 298 + (bb.targetY - 298) * Math.min(1, bb.flyT);
+        if (bb.flyT >= 1) {
+          state.fishPhase = "bb_work";
+          AudioSFX.playPlop();
+          var lp = lureWorldPos();
+          scene3d.spawnRipple(lp.x, lp.z, 3.4, 0xCBD5D6, 1.3);
+          scene3d.spawnSplash(lp.x, 0.05, lp.z, 10);
+          syncUI();
+        }
+      } else if (state.fishPhase === "bb_work") {
+        bb.workTime += dt;
+        if (bb.twitch > 0) bb.twitch = Math.max(0, bb.twitch - dt);
 
-    // Update Overcast Underwater Lure View
-    var bb = state.bb;
-    if (!bb) return;
-    for (var ri = bb.rings.length - 1; ri >= 0; ri--) {
-      bb.rings[ri].r += dt * 26;
-      if (bb.rings[ri].r >= bb.rings[ri].maxR) bb.rings.splice(ri, 1);
-    }
-
-    if (state.fishPhase === "bb_fly") {
-      bb.flyT += dt * 1.9;
-      bb.lureY = 298 + (bb.targetY - 298) * Math.min(1, bb.flyT);
-      if (bb.flyT >= 1) {
-        state.fishPhase = "bb_work";
-        AudioSFX.playPlop();
-        bbRing(bb.lureX, bb.lureY, 18, "ov_wake");
-        syncUI();
-      }
-      return;
-    }
-
-    if (state.fishPhase === "bb_work") {
-      bb.workTime += dt;
-      if (bb.twitch > 0) bb.twitch = Math.max(0, bb.twitch - dt);
-
-      if (state.input.primary) {
-        bb.lureY += dt * 36;
-        bb.lureX = 120 + Math.sin(state.time * 9) * 5;
-        bb.interest += dt * 0.55;
-        if (Math.random() < dt * 4) bbRing(bb.lureX, bb.lureY, 10, "ov_wat_sheen");
-      } else {
-        bb.lureX = 120 + Math.sin(state.time * 2.5) * 3;
-      }
-
-      // Move underwater fish shadows; target fish (#2) stalks the lure!
-      var target = bb.fish[2];
-      for (var fi = 0; fi < bb.fish.length; fi++) {
-        var f = bb.fish[fi];
-        f.phase += dt * 4;
-        if (fi === 2 && (bb.interest > 0.35 || bb.workTime > 1.3)) {
-          var dx = bb.lureX - f.x;
-          var dy = bb.lureY - f.y;
-          var d = Math.hypot(dx, dy) || 1;
-          var spd = 28 + bb.interest * 16;
-          f.x += (dx / d) * spd * dt;
-          f.y += (dy / d) * spd * dt;
-          f.alert = true;
-          if (d < 16) {
-            state.fishPhase = "strike";
-            bb.strikeTimer = 2.6;
-            AudioSFX.playStrike();
-            vibrate([45, 30, 60]);
-            bbRing(bb.lureX, bb.lureY, 26, "shack_lamp");
-            syncUI();
-            return;
+        if (state.input.primary) {
+          bb.lureY += dt * 36;
+          bb.lureX = 120 + Math.sin(state.time * 9) * 5;
+          bb.interest += dt * 0.55;
+          if (Math.random() < dt * 3.5) {
+            var lpW = lureWorldPos();
+            scene3d.spawnRipple(lpW.x, lpW.z, 2.0, 0xCBD5D6, 0.9);
           }
         } else {
-          f.x += f.vx * dt;
-          if (f.x < 32 || f.x > 208) f.vx *= -1;
+          bb.lureX = 120 + Math.sin(state.time * 2.5) * 3;
+        }
+
+        // Underwater fish shadows; target fish (#2) stalks the lure!
+        for (var fi = 0; fi < bb.fish.length; fi++) {
+          var f = bb.fish[fi];
+          f.phase += dt * 4;
+          if (fi === 2 && (bb.interest > 0.35 || bb.workTime > 1.3)) {
+            var dx = bb.lureX - f.x;
+            var dy = bb.lureY - f.y;
+            var d = Math.hypot(dx, dy) || 1;
+            var spd = 28 + bb.interest * 16;
+            f.x += (dx / d) * spd * dt;
+            f.y += (dy / d) * spd * dt;
+            f.alert = true;
+            if (d < 16) {
+              state.fishPhase = "strike";
+              bb.strikeTimer = 2.8;
+              AudioSFX.playStrike();
+              vibrate([45, 30, 60]);
+              var lpS = lureWorldPos();
+              scene3d.triggerShake(0.24, 4.0);
+              scene3d.spawnRipple(lpS.x, lpS.z, 4.2, 0xFFB347, 1.3);
+              scene3d.spawnSplash(lpS.x, 0.08, lpS.z, 14);
+              syncUI();
+              break;
+            }
+          } else {
+            f.x += f.vx * dt;
+            if (f.x < 32 || f.x > 208) f.vx *= -1;
+          }
+        }
+
+        if (state.fishPhase === "bb_work" && bb.lureY >= 302) {
+          returnToBoat("REELED IN - CAST AGAIN");
+        }
+      } else if (state.fishPhase === "strike") {
+        bb.strikeTimer -= dt;
+        bb.lureX = 120 + Math.sin(state.time * 36) * 4;
+        if (bb.strikeTimer <= 0) {
+          returnToBoat("FISH SPIT THE LURE!");
+        }
+      } else if (state.fishPhase === "reeling") {
+        bb.fightT += dt;
+        var fight = state.activeFish ? state.activeFish.fight : 1.0;
+        var assist = FishDB.getTensionAssist(save);
+
+        state.fishRunTimer -= dt;
+        if (state.fishRunTimer <= 0) {
+          state.fishRunning = !state.fishRunning;
+          state.fishRunTimer = state.fishRunning ? (0.65 + Math.random() * 0.55) : (0.9 + Math.random() * 0.9);
+          if (state.fishRunning) {
+            scene3d.triggerShake(0.14, 5.0);
+          }
+        }
+
+        if (state.input.primary) {
+          var tensionGain = (state.fishRunning ? 0.54 : 0.24) * fight * (1 - assist * 0.55);
+          state.tension = Math.min(1, state.tension + tensionGain * dt);
+          var pull = (state.fishRunning ? 10 : 28) * (1 + assist * 0.35);
+          state.reelProgress = Math.min(100, state.reelProgress + pull * dt);
+          state.reelSfxAcc += dt;
+          if (state.reelSfxAcc > 0.14) {
+            state.reelSfxAcc = 0;
+            AudioSFX.playReelTick(state.tension);
+          }
+        } else {
+          state.tension = Math.max(0.08, state.tension - 0.55 * dt);
+          if (state.fishRunning) {
+            state.reelProgress = Math.max(0, state.reelProgress - 9 * dt);
+          }
+        }
+
+        var hooked = bb.fish[2];
+        bb.lureY = Math.round(280 - (1 - state.reelProgress / 100) * 185);
+        bb.lureX = 120 + Math.sin(state.time * (state.fishRunning ? 18 : 7)) * (state.fishRunning ? 28 : 12);
+        hooked.x = bb.lureX;
+        hooked.y = bb.lureY;
+
+        if (Math.random() < dt * 4.5) {
+          var lpR = lureWorldPos();
+          scene3d.spawnRipple(lpR.x, lpR.z, 2.8, 0xCBD5D6, 1.0);
+          if (state.fishRunning) scene3d.spawnSplash(lpR.x, 0.05, lpR.z, 4);
+        }
+
+        hudReelFill.style.width = Math.round(state.reelProgress) + "%";
+        hudTensionFill.style.width = Math.round(state.tension * 100) + "%";
+        hudTensionLbl.textContent = state.fishRunning ? "RUN!" : "LINE";
+        hudTensionLbl.classList.toggle("danger", state.fishRunning || state.tension > 0.78);
+
+        if (state.tension >= 0.99) {
+          AudioSFX.playLineSnap();
+          vibrate(120);
+          scene3d.triggerShake(0.32, 4.0);
+          returnToBoat("LINE SNAPPED! EASE OFF ON RED");
+        } else if (state.reelProgress >= 100) {
+          landCatch();
         }
       }
-
-      if (bb.lureY >= 302) {
-        returnToBoat("REELED IN - CAST AGAIN");
-      }
-      return;
     }
 
-    if (state.fishPhase === "strike") {
-      bb.strikeTimer -= dt;
-      bb.lureX = 120 + Math.sin(state.time * 36) * 4;
-      if (bb.strikeTimer <= 0) {
-        returnToBoat("FISH SPIT THE LURE!");
-      }
-      return;
+    // Update Cove HUD & Banner Toast
+    var spot = state.boat.nearestSpot;
+    if (spot) {
+      hudCove.textContent = state.boat.inHotspot ? ("★ " + spot.name) : ("NEAR " + spot.shortName);
+      hudCove.classList.toggle("hotspot", state.boat.inHotspot);
     }
-
-    if (state.fishPhase === "reeling") {
-      bb.fightT += dt;
-      var fight = state.activeFish ? state.activeFish.fight : 1.0;
-      var assist = FishDB.getTensionAssist(save);
-
-      state.fishRunTimer -= dt;
-      if (state.fishRunTimer <= 0) {
-        state.fishRunning = !state.fishRunning;
-        state.fishRunTimer = state.fishRunning ? (0.65 + Math.random() * 0.55) : (0.9 + Math.random() * 0.9);
-      }
-
-      if (state.input.primary) {
-        var tensionGain = (state.fishRunning ? 0.54 : 0.24) * fight * (1 - assist * 0.55);
-        state.tension = Math.min(1, state.tension + tensionGain * dt);
-        var pull = (state.fishRunning ? 10 : 28) * (1 + assist * 0.35);
-        state.reelProgress = Math.min(100, state.reelProgress + pull * dt);
-        state.reelSfxAcc += dt;
-        if (state.reelSfxAcc > 0.14) {
-          state.reelSfxAcc = 0;
-          AudioSFX.playReelTick(state.tension);
-        }
-      } else {
-        state.tension = Math.max(0.08, state.tension - 0.55 * dt);
-        if (state.fishRunning) {
-          state.reelProgress = Math.max(0, state.reelProgress - 9 * dt);
-        }
-      }
-
-      // Move hooked fish closer to boat stern
-      var hooked = bb.fish[2];
-      bb.lureY = Math.round(280 - (1 - state.reelProgress / 100) * 185);
-      bb.lureX = 120 + Math.sin(state.time * (state.fishRunning ? 18 : 7)) * (state.fishRunning ? 28 : 12);
-      hooked.x = bb.lureX;
-      hooked.y = bb.lureY;
-      if (Math.random() < dt * 5) bbRing(bb.lureX, bb.lureY, 16, "ov_wake");
-
-      if (state.tension >= 0.99) {
-        AudioSFX.playLineSnap();
-        vibrate(120);
-        returnToBoat("LINE SNAPPED! EASE OFF ON RED");
-        return;
-      }
-      if (state.reelProgress >= 100) {
-        landCatch();
-      }
-    }
-  }
-
-  // =========================================================================
-  // RENDERING
-  // =========================================================================
-  function renderUnderwaterView() {
-    var bb = state.bb;
-    // Overcast dark Jordan Lake top-down water
-    GBA.fillGbaBandedSky(ctx, [
-      [0, 80, "ov_wat_deep"],
-      [80, 220, "ov_wat_mid"],
-      [220, 400, "ov_wat_deep"]
-    ], 0, 240, 8);
-
-    // Subtle sunken cypress log & weeds
-    GBA.rect(ctx, 22, 82, 54, 10, "ov_stump_0");
-    GBA.rect(ctx, 24, 84, 48, 5, "ov_stump_1");
-    GBA.ellipse(ctx, 196, 152, 22, 10, "ov_pine_0");
-
-    // Water rings
-    for (var ri = 0; ri < bb.rings.length; ri++) {
-      var rg = bb.rings[ri];
-      ctx.strokeStyle = GBA.c(rg.col);
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.arc(rg.x, rg.y, rg.r, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-
-    // Swimming fish silhouettes
-    for (var fi = 0; fi < bb.fish.length; fi++) {
-      var f = bb.fish[fi];
-      var fw = Math.round(14 * f.size);
-      var fh = Math.round(6 * f.size);
-      GBA.ellipse(ctx, f.x, f.y, fw, fh, f.alert ? "out_char" : "ov_wat_deep");
-      GBA.ellipse(ctx, f.x, f.y - 1, Math.max(4, fw - 3), Math.max(2, fh - 2), f.alert ? "ov_pine_2" : "ov_wat_mid");
-    }
-
-    // Fishing line from boat rod tip at bottom to lure
-    ctx.strokeStyle = GBA.c("ov_wake");
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(120, 384);
-    ctx.lineTo(bb.lureX, bb.lureY);
-    ctx.stroke();
-
-    // Crankbait Lure
-    GBA.rect(ctx, Math.round(bb.lureX - 3), Math.round(bb.lureY - 4), 6, 8, "out_char");
-    GBA.rect(ctx, Math.round(bb.lureX - 2), Math.round(bb.lureY - 3), 4, 6, state.fishPhase === "strike" ? "shack_lamp" : "yel_2");
-
-    // Boat stern bow rail at very bottom
-    GBA.rect(ctx, 0, 376, 240, 24, "boat_red_0");
-    GBA.rect(ctx, 0, 376, 240, 3, "boat_crm");
-    GBA.rect(ctx, 117, 362, 6, 22, "out_char");
-
-    // Top HUD
-    GBA.rect(ctx, 6, 6, 228, 22, "ov_wat_deep");
-    ctx.strokeStyle = GBA.c("ov_wat_sheen");
-    ctx.strokeRect(6.5, 6.5, 227, 21);
-    GBA.drawText(ctx, bb.spotName, 12, 13, "ov_wake", 1, "left");
-
-    if (state.fishPhase === "strike") {
-      GBA.rect(ctx, 36, 36, 168, 24, "boat_red_1");
-      ctx.strokeStyle = GBA.c("shack_lamp");
-      ctx.strokeRect(36.5, 36.5, 167, 23);
-      GBA.drawText(ctx, "STRIKE! TAP SET HOOK!", 120, 44, "shack_lamp", 1, "center");
-    } else if (state.fishPhase === "reeling") {
-      // Reel progress & tension bars
-      GBA.rect(ctx, 12, 34, 216, 28, "ov_wat_deep");
-      GBA.drawText(ctx, "REEL", 18, 39, "ov_wake", 1, "left");
-      GBA.rect(ctx, 50, 39, 170, 7, "out_char");
-      GBA.rect(ctx, 51, 40, Math.round(168 * (state.reelProgress / 100)), 5, "grn_3");
-
-      GBA.drawText(ctx, state.fishRunning ? "RUN!" : "LINE", 18, 50, state.fishRunning ? "shack_ember" : "ov_mist", 1, "left");
-      GBA.rect(ctx, 50, 50, 170, 7, "out_char");
-      var tCol = state.tension > 0.78 ? "shack_ember" : (state.tension > 0.55 ? "shack_lamp" : "wat_3");
-      GBA.rect(ctx, 51, 51, Math.round(168 * state.tension), 5, tCol);
+    if (state.boat.bannerTimer > 0 && state.fishPhase !== "casting" && state.fishPhase !== "polaroid") {
+      hudBanner.textContent = state.boat.bannerMsg;
+      hudBanner.classList.remove("hidden");
     } else {
-      GBA.drawText(ctx, "HOLD REEL OR TAP TWITCH!", 120, 356, "ov_mist", 1, "center");
-    }
-  }
-
-  function renderCastMeter() {
-    var mx = 34, my = 328, mw = 172, mh = 18;
-    GBA.rect(ctx, mx - 2, my - 2, mw + 4, mh + 4, "out_char");
-    GBA.rect(ctx, mx, my, mw, mh, "ov_wat_deep");
-    GBA.rect(ctx, mx + 2, my + 2, Math.round((mw - 4) * state.castPower), mh - 4, "shack_lamp");
-    GBA.drawText(ctx, "CAST POWER", 120, my - 11, "ov_wake", 1, "center");
-  }
-
-  function renderPolaroid() {
-    var c = state.polaroidCatch;
-    if (!c) return;
-    ctx.fillStyle = "rgba(10, 16, 20, 0.72)";
-    ctx.fillRect(0, 0, 240, 400);
-
-    var px = 26, py = 64, pw = 188, ph = 248;
-    GBA.rect(ctx, px - 2, py - 2, pw + 4, ph + 4, "out_char");
-    GBA.rect(ctx, px, py, pw, ph, "crm_3");
-    GBA.rect(ctx, px + 10, py + 12, pw - 20, 134, "ov_wat_mid");
-    GBA.rect(ctx, px + 10, py + 12, pw - 20, 36, "ov_sky_1");
-
-    FishDB.drawPixelFish(ctx, c.speciesId, 120, py + 84, 3.6);
-
-    if (c.isPB) {
-      GBA.rect(ctx, px + 16, py + 18, 56, 14, "boat_red_1");
-      GBA.drawText(ctx, "NEW PB!", px + 44, py + 22, "shack_lamp", 1, "center");
-    }
-    if (c.toyBoosted) {
-      GBA.rect(ctx, px + pw - 74, py + 18, 58, 14, "shack_wd_0");
-      GBA.drawText(ctx, "TOY BIG+", px + pw - 45, py + 22, "shack_lamp", 1, "center");
+      hudBanner.classList.add("hidden");
     }
 
-    GBA.drawText(ctx, c.name, 120, py + 158, "out_char", 1, "center");
-    GBA.drawText(ctx, c.weightLabel + "  (" + c.inches + " IN)", 120, py + 174, "ov_wat_deep", 1, "center");
-    GBA.drawText(ctx, c.spotLabel, 120, py + 190, "stn_0", 1, "center");
-
-    GBA.rect(ctx, px + 34, py + 208, pw - 68, 24, "shack_wd_0");
-    GBA.drawText(ctx, "EARNED +$" + c.cash, 120, py + 216, "shack_lamp", 1, "center");
-  }
-
-  function render() {
-    if (state.view === "bb") {
-      renderUnderwaterView();
-      return;
+    // Update buff visibility dynamically when pet buff expires
+    var bigPct = Math.round(FishDB.getBigFishBoost(save, state.boat.petBuffTimer > 0) * 100);
+    if (bigPct > 0) {
+      hudBuff.classList.remove("hidden");
+      hudBuff.textContent = "♥ BIG+" + bigPct + "%";
+    } else {
+      hudBuff.classList.add("hidden");
     }
-    Modes.renderBoatMode(ctx, state.boat, state.time, save, state.hearts);
-    if (state.fishPhase === "casting") renderCastMeter();
-    if (state.fishPhase === "polaroid") renderPolaroid();
+
+    renderMinimap();
+    scene3d.updateAndRender(dt, state, save);
   }
 
   // =========================================================================
@@ -712,7 +706,7 @@
   }
 
   // =========================================================================
-  // INPUT BINDINGS (Instant Touch + Mouse + Keyboard)
+  // INPUT BINDINGS (Instant Touch + Mouse + 3D Raycast Charlotte Pet + Keyboard)
   // =========================================================================
   function bindHoldButton(el, onDown, onUp) {
     function down(e) {
@@ -735,7 +729,6 @@
   bindHoldButton(btnBoatLeft, function () { state.input.left = true; }, function () { state.input.left = false; });
   bindHoldButton(btnBoatRight, function () { state.input.right = true; }, function () { state.input.right = false; });
 
-  // Fixed ANCHOR button: instant pointerdown so mobile taps ALWAYS work!
   btnBoatAnchor.addEventListener("pointerdown", function (e) {
     e.preventDefault();
     handleAnchorToggle();
@@ -763,13 +756,10 @@
     }
   });
 
-  // Canvas interactions: tap Charlotte on the boat to pet her, or steer / cast!
+  // 3D Canvas Interactions: Raycast tap on Charlotte to pet her, or steer / cast!
   canvas.addEventListener("pointerdown", function (e) {
     e.preventDefault();
     AudioSFX.unlock();
-    var rect = canvas.getBoundingClientRect();
-    var cx = ((e.clientX - rect.left) / rect.width) * 240;
-    var cy = ((e.clientY - rect.top) / rect.height) * 400;
 
     if (state.fishPhase === "polaroid") {
       dismissPolaroid();
@@ -782,19 +772,26 @@
       return;
     }
 
-    // Tap Charlotte right on the boat deck to pet her!
-    if (Modes.isTapOnCharlotte(cx, cy)) {
+    // 3D Raycast Charlotte hit-sphere!
+    if (scene3d.hitTestCharlotte(e.clientX, e.clientY)) {
       petCharlotte(false);
       return;
     }
 
+    var rect = canvas.getBoundingClientRect();
+    var nx = (e.clientX - rect.left) / rect.width;
     if (!state.boat.anchored) {
-      if (cx < 110) state.input.left = true;
-      else if (cx > 130) state.input.right = true;
+      if (nx < 0.44) state.input.left = true;
+      else if (nx > 0.56) state.input.right = true;
     } else {
       state.input.primary = true;
       startCast();
     }
+  });
+
+  hudPolaroid.addEventListener("pointerdown", function (e) {
+    e.preventDefault();
+    dismissPolaroid();
   });
 
   function releaseCanvas() {
@@ -845,6 +842,10 @@
     btnSfx.classList.toggle("muted", m);
   });
 
+  global.addEventListener("resize", function () {
+    scene3d.resize();
+  });
+
   // Keyboard support (Desktop)
   global.addEventListener("keydown", function (e) {
     if (e.repeat) return;
@@ -881,13 +882,19 @@
     }
   });
 
+  // Expose debug handle for automated QA verification
+  global.__CHARLOTTE_V8__ = {
+    state: state,
+    save: save,
+    scene3d: scene3d
+  };
+
   // Main RAF loop
   var lastTs = 0;
   function frame(ts) {
     var dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
     lastTs = ts;
     update(dt);
-    render();
     global.requestAnimationFrame(frame);
   }
 

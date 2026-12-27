@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#141E22" />
-  <title>Charlotte Fishing — Jordan Lake, NC</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%231B2C33'/%3E%3Crect x='3' y='5' width='10' height='6' fill='%23D89848'/%3E%3Crect x='2' y='7' width='3' height='3' fill='%23303038'/%3E%3Crect x='5' y='10' width='6' height='2' fill='%23D9528A'/%3E%3C/svg%3E" />
+  <meta name="theme-color" content="#141C20" />
+  <title>Charlotte Fishing — Jordan Lake, NC (3D PBR)</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%231B2C33'/%3E%3Crect x='3' y='5' width='10' height='6' fill='%23D89848'/%3E%3Crect x='2' y='7' width='3' height='3' fill='%23303038'/%3E%3Crect x='5' y='10' width='6' height='2' fill='%23FF4DA6'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -19,8 +19,62 @@
     </header>
 
     <main class="stage-wrap">
-      <div class="gba-bezel">
-        <canvas id="gameCanvas" width="240" height="400" aria-label="Charlotte Fishing Jordan Lake Canvas"></canvas>
+      <div class="viewport-frame">
+        <canvas id="gameCanvas" aria-label="Charlotte Fishing Jordan Lake 3D Canvas"></canvas>
+
+        <!-- Clean Metallic-Brass HUD Overlays -->
+        <div class="hud-top-row" aria-live="polite">
+          <div class="hud-left-stack">
+            <div class="hud-cove-pill" id="hudCove">JORDAN LAKE</div>
+            <div class="hud-buff-pill hidden" id="hudBuff">♥ BIG+15%</div>
+          </div>
+          <div class="hud-minimap-wrap" title="Jordan Lake Cove Radar">
+            <canvas id="minimapCanvas" width="96" height="96"></canvas>
+          </div>
+        </div>
+
+        <div class="hud-banner hidden" id="hudBanner">STEER TO A COVE • TAP ANCHOR TO FISH</div>
+
+        <!-- Cast Power Meter -->
+        <div class="hud-cast-wrap hidden" id="hudCastWrap">
+          <div class="hud-cast-label">CAST POWER</div>
+          <div class="hud-bar-track">
+            <div class="hud-bar-fill cast-fill" id="hudCastFill"></div>
+          </div>
+        </div>
+
+        <!-- Strike & Reeling Tension HUD -->
+        <div class="hud-strike-banner hidden" id="hudStrikeBanner">⚡ STRIKE! TAP SET HOOK!</div>
+
+        <div class="hud-reel-panel hidden" id="hudReelPanel">
+          <div class="hud-meter-row">
+            <span class="hud-meter-lbl">REEL</span>
+            <div class="hud-bar-track">
+              <div class="hud-bar-fill reel-fill" id="hudReelFill"></div>
+            </div>
+          </div>
+          <div class="hud-meter-row">
+            <span class="hud-meter-lbl" id="hudTensionLbl">LINE</span>
+            <div class="hud-bar-track">
+              <div class="hud-bar-fill tension-fill" id="hudTensionFill"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Catch Celebration Polaroid Overlay -->
+        <div class="hud-polaroid-overlay hidden" id="hudPolaroid">
+          <div class="catch-polaroid-card">
+            <div class="catch-photo-frame">
+              <canvas id="catchFishCanvas" width="192" height="128"></canvas>
+              <span class="catch-badge pb hidden" id="catchPbBadge">NEW PB!</span>
+              <span class="catch-badge toy hidden" id="catchToyBadge">BIG+ BOOST</span>
+            </div>
+            <div class="catch-species" id="catchName">LARGEMOUTH BASS</div>
+            <div class="catch-measure" id="catchMeasure">4LB 2OZ • 19.5 IN</div>
+            <div class="catch-spot" id="catchSpot">CYPRESS STUMPS</div>
+            <div class="catch-cash" id="catchCash">EARNED +$42</div>
+          </div>
+        </div>
       </div>
     </main>
 
@@ -77,11 +131,13 @@
     </div>
   </div>
 
+  <script src="js/vendor/three-bundle.js"></script>
+  <script src="js/pbr-textures.js"></script>
   <script src="js/palette.js"></script>
   <script src="js/audio.js"></script>
   <script src="js/fish.js"></script>
-  <script src="js/scenes.js"></script>
   <script src="js/modes.js"></script>
+  <script src="js/scene3d.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>
