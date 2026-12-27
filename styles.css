@@ -413,7 +413,6 @@ html, body {
   width: 100%;
   height: auto;
   display: block;
-  image-rendering: pixelated;
 }
 
 .catch-badge {
@@ -428,14 +427,18 @@ html, body {
 
 .catch-badge.pb {
   left: 7px;
-  background: #9B2C2C;
-  color: #FFE599;
+  background: linear-gradient(180deg, #B8862E 0%, #7C5515 100%);
+  color: #FFF4D2;
+  border: 1px solid #F0CC74;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
 }
 
 .catch-badge.toy {
   right: 7px;
-  background: #4B1D3F;
-  color: #FFB8DE;
+  background: linear-gradient(180deg, #6E2859 0%, #3E1532 100%);
+  color: #FFD1EA;
+  border: 1px solid #E882BC;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
 }
 
 .catch-species {
@@ -632,7 +635,6 @@ html, body {
   width: 100%;
   height: auto;
   display: block;
-  image-rendering: pixelated;
   cursor: pointer;
 }
 
@@ -778,7 +780,28 @@ html, body {
   height: auto;
   display: block;
   border-radius: 3px;
-  image-rendering: pixelated;
+}
+
+
+.polaroid-photo-wrap {
+  position: relative;
+  overflow: hidden;
+  border-radius: 3px;
+}
+
+.polaroid-pb-pill {
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  padding: 2px 6px;
+  border-radius: 3px;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.6px;
+  background: linear-gradient(180deg, #B8862E 0%, #7C5515 100%);
+  color: #FFF4D2;
+  border: 1px solid #F0CC74;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
 }
 
 .polaroid-cap {

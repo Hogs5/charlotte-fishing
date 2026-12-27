@@ -372,6 +372,160 @@
     return tex;
   }
 
+
+  function buildPlaidTexture(THREE) {
+    var size = 128;
+    var c = makeCanvas(size, size);
+    var ctx = c.getContext("2d");
+    // Rich cozy red-navy-cream flannel plaid
+    ctx.fillStyle = "#A82824";
+    ctx.fillRect(0, 0, size, size);
+
+    // Wide dark navy bands (horizontal & vertical)
+    ctx.fillStyle = "rgba(22, 34, 52, 0.72)";
+    for (var i = 0; i < size; i += 32) {
+      ctx.fillRect(i, 0, 12, size);
+      ctx.fillRect(0, i, size, 12);
+    }
+    // Warm crimson cross-checks
+    ctx.fillStyle = "rgba(186, 44, 38, 0.45)";
+    for (var j = 16; j < size; j += 32) {
+      ctx.fillRect(j, 0, 8, size);
+      ctx.fillRect(0, j, size, 8);
+    }
+    // Crisp cream & gold thread accent stripes
+    ctx.fillStyle = "rgba(242, 232, 206, 0.85)";
+    for (var k = 5; k < size; k += 32) {
+      ctx.fillRect(k, 0, 2, size);
+      ctx.fillRect(0, k, size, 2);
+    }
+    ctx.fillStyle = "rgba(224, 178, 76, 0.65)";
+    for (var m = 20; m < size; m += 32) {
+      ctx.fillRect(m, 0, 1, size);
+      ctx.fillRect(0, m, size, 1);
+    }
+    // Subtle woven twill grain
+    ctx.fillStyle = "rgba(0, 0, 0, 0.12)";
+    for (var y = 0; y < size; y += 2) {
+      for (var x = (y % 4 === 0 ? 0 : 1); x < size; x += 2) {
+        ctx.fillRect(x, y, 1, 1);
+      }
+    }
+    var tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(2.2, 2.2);
+    tex.needsUpdate = true;
+    return tex;
+  }
+
+  function buildCabinWoodPBR(THREE) {
+    var size = 256;
+    var c = makeCanvas(size, size);
+    var ctx = c.getContext("2d");
+    var rc = makeCanvas(size, size);
+    var rctx = rc.getContext("2d");
+    var heights = new Float32Array(size * size);
+
+    var plankCount = 6;
+    var plankH = size / plankCount;
+    var img = ctx.createImageData(size, size);
+    var rimg = rctx.createImageData(size, size);
+
+    for (var y = 0; y < size; y++) {
+      var plankIdx = Math.floor(y / plankH);
+      var localY = (y % plankH) / plankH;
+      var seam = (localY < 0.04 || localY > 0.96) ? 1.0 : 0.0;
+      var plankTone = 0.84 + hash2(plankIdx, 7, 41) * 0.30;
+      for (var x = 0; x < size; x++) {
+        var u = x / size;
+        var v = y / size;
+        var grain = fbmTileable(u * 1.0, v * 5.0 + plankIdx * 0.37, 8, 3, 73);
+        var fine = tileableNoise(u, v, 32, 91);
+        var wave = Math.sin((v * plankCount * 6.0 + grain * 3.8) * Math.PI) * 0.5 + 0.5;
+        var shade = plankTone * (0.76 + 0.24 * grain + 0.08 * wave + 0.04 * fine);
+        if (seam > 0.5) shade *= 0.32;
+
+        var r = Math.min(255, Math.round(92 * shade));
+        var g = Math.min(255, Math.round(62 * shade));
+        var b = Math.min(255, Math.round(40 * shade));
+        var idx = (y * size + x) * 4;
+        img.data[idx] = r;
+        img.data[idx + 1] = g;
+        img.data[idx + 2] = b;
+        img.data[idx + 3] = 255;
+
+        var rough = seam > 0.5 ? 245 : Math.round(168 + (1 - grain) * 58);
+        rimg.data[idx] = rough;
+        rimg.data[idx + 1] = rough;
+        rimg.data[idx + 2] = rough;
+        rimg.data[idx + 3] = 255;
+
+        heights[y * size + x] = seam > 0.5 ? 0.05 : (0.45 + 0.45 * grain + 0.1 * wave);
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    rctx.putImageData(rimg, 0, 0);
+
+    var map = new THREE.CanvasTexture(c);
+    map.colorSpace = THREE.SRGBColorSpace;
+    map.wrapS = THREE.RepeatWrapping;
+    map.wrapT = THREE.RepeatWrapping;
+    map.repeat.set(2, 2);
+
+    var roughnessMap = new THREE.CanvasTexture(rc);
+    roughnessMap.wrapS = THREE.RepeatWrapping;
+    roughnessMap.wrapT = THREE.RepeatWrapping;
+    roughnessMap.repeat.set(2, 2);
+
+    var normalMap = heightToNormalTexture(THREE, heights, size, 2.2, 2, 2);
+    return { map: map, normalMap: normalMap, roughnessMap: roughnessMap };
+  }
+
+  function buildBraidedRugTexture(THREE) {
+    var size = 256;
+    var c = makeCanvas(size, size);
+    var ctx = c.getContext("2d");
+    var cx = size * 0.5;
+    var cy = size * 0.5;
+    var img = ctx.createImageData(size, size);
+    var palette = [
+      [112, 74, 48],
+      [78, 56, 40],
+      [148, 114, 78],
+      [126, 62, 46],
+      [64, 76, 72],
+      [168, 144, 108]
+    ];
+    for (var y = 0; y < size; y++) {
+      for (var x = 0; x < size; x++) {
+        var dx = (x - cx) / (size * 0.48);
+        var dy = (y - cy) / (size * 0.48);
+        var r = Math.sqrt(dx * dx + dy * dy);
+        var idx = (y * size + x) * 4;
+        if (r > 1.0) {
+          img.data[idx + 3] = 0;
+          continue;
+        }
+        var ang = Math.atan2(dy, dx);
+        var ring = Math.floor(r * 14);
+        var col = palette[ring % palette.length];
+        var braid = 0.80 + 0.20 * Math.sin(ang * (18 + ring * 5) + ring * 1.7) * Math.cos(r * 88);
+        var edge = r > 0.94 ? (1.0 - (r - 0.94) / 0.06) : 1.0;
+        img.data[idx] = Math.round(col[0] * braid);
+        img.data[idx + 1] = Math.round(col[1] * braid);
+        img.data[idx + 2] = Math.round(col[2] * braid);
+        img.data[idx + 3] = Math.round(255 * Math.max(0, Math.min(1, edge)));
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    var tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.needsUpdate = true;
+    return tex;
+  }
+
   global.PBRTextures = {
     createAll: function (THREE) {
       return {
@@ -382,7 +536,10 @@
         contactAO: buildContactAO(THREE),
         heart: buildHeartSprite(THREE),
         mote: buildMoteSprite(THREE),
-        sparkle: buildSparkleSprite(THREE)
+        sparkle: buildSparkleSprite(THREE),
+        plaid: buildPlaidTexture(THREE),
+        cabinWood: buildCabinWoodPBR(THREE),
+        braidedRug: buildBraidedRugTexture(THREE)
       };
     }
   };

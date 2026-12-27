@@ -697,28 +697,138 @@
     seatBack.castShadow = true;
     this.boatGroup.add(seatBack);
 
-    // Angler figure in olive hoodie & cap sitting at the helm
-    var anglerGroup = new THREE.Group();
-    anglerGroup.position.set(-0.56, 1.05, 1.02);
-    var hoodieMat = new THREE.MeshStandardMaterial({ color: 0x454B43, roughness: 0.88 });
-    var skinMat = new THREE.MeshStandardMaterial({ color: 0xD4A685, roughness: 0.72 });
-    var capMat = new THREE.MeshStandardMaterial({ color: 0x5B5142, roughness: 0.85 });
+    // Steering Wheel on Console
+    var wheelRing = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.022, 10, 22), darkMetalMat);
+    wheelRing.position.set(-0.56, 1.24, 0.64);
+    wheelRing.rotation.x = 0.42;
+    this.boatGroup.add(wheelRing);
+    var wheelHub = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.042, 0.12, 10), brassMat);
+    wheelHub.position.set(-0.56, 1.22, 0.59);
+    wheelHub.rotation.x = Math.PI / 2 + 0.42;
+    this.boatGroup.add(wheelHub);
 
-    var torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 0.36, 6, 10), hoodieMat);
-    torso.position.y = 0.36;
+    // Smooth Sculpted 3D Angler in Weatherproof Olive Hoodie & Curved Cap
+    var anglerGroup = new THREE.Group();
+    anglerGroup.position.set(-0.56, 1.04, 1.02);
+    var hoodieMat = new THREE.MeshStandardMaterial({ color: 0x454E46, roughness: 0.88, metalness: 0.02 });
+    var hoodieTrimMat = new THREE.MeshStandardMaterial({ color: 0x343C36, roughness: 0.90 });
+    var jeansMat = new THREE.MeshStandardMaterial({ color: 0x303D4C, roughness: 0.92 });
+    var skinMat = new THREE.MeshStandardMaterial({ color: 0xD4A685, roughness: 0.72 });
+    var capMat = new THREE.MeshStandardMaterial({ color: 0x5B5142, roughness: 0.82 });
+    var capBrimMat = new THREE.MeshStandardMaterial({ color: 0x473F33, roughness: 0.86 });
+
+    // Seated hips & thighs resting naturally on the helm seat
+    var hips = new THREE.Mesh(new THREE.SphereGeometry(0.22, 14, 12), jeansMat);
+    hips.scale.set(1.08, 0.65, 1.05);
+    hips.position.set(0, 0.05, 0.02);
+    hips.castShadow = true;
+    anglerGroup.add(hips);
+
+    for (var legSide = -1; legSide <= 1; legSide += 2) {
+      var thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.088, 0.28, 8, 12), jeansMat);
+      thigh.position.set(legSide * 0.115, 0.04, -0.18);
+      thigh.rotation.x = Math.PI / 2 - 0.12;
+      thigh.castShadow = true;
+      anglerGroup.add(thigh);
+
+      var shin = new THREE.Mesh(new THREE.CapsuleGeometry(0.072, 0.24, 8, 12), jeansMat);
+      shin.position.set(legSide * 0.115, -0.14, -0.34);
+      shin.rotation.x = 0.14;
+      anglerGroup.add(shin);
+    }
+
+    // Tapered organic hoodie torso (wider shoulders, tapered waist, slight forward helm lean)
+    var torsoPts = [
+      new THREE.Vector2(0.001, 0.0),
+      new THREE.Vector2(0.21, 0.03),
+      new THREE.Vector2(0.22, 0.16),
+      new THREE.Vector2(0.255, 0.38),
+      new THREE.Vector2(0.245, 0.50),
+      new THREE.Vector2(0.14, 0.58),
+      new THREE.Vector2(0.001, 0.60)
+    ];
+    var torsoGeo = new THREE.LatheGeometry(torsoPts, 18);
+    var torso = new THREE.Mesh(torsoGeo, hoodieMat);
+    torso.scale.set(1.08, 1.0, 0.84);
+    torso.position.set(0, 0.06, 0.02);
+    torso.rotation.x = -0.12;
     torso.castShadow = true;
+    torso.receiveShadow = true;
     anglerGroup.add(torso);
 
-    var head = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 10), skinMat);
-    head.position.set(0, 0.80, -0.02);
+    // Relaxed folded hood resting behind the neck/shoulders
+    var hoodFold = new THREE.Mesh(new THREE.TorusGeometry(0.135, 0.052, 10, 18), hoodieTrimMat);
+    hoodFold.position.set(0, 0.61, 0.03);
+    hoodFold.rotation.x = Math.PI / 2 + 0.32;
+    hoodFold.scale.set(1.12, 1.18, 0.85);
+    hoodFold.castShadow = true;
+    anglerGroup.add(hoodFold);
+
+    // Smooth Rounded Shoulders & Arms (Left gripping wheel, Right holding fishing rod)
+    // Left arm -> Steering wheel
+    var lShoulder = new THREE.Mesh(new THREE.SphereGeometry(0.105, 12, 10), hoodieMat);
+    lShoulder.position.set(-0.24, 0.52, -0.02);
+    lShoulder.castShadow = true;
+    anglerGroup.add(lShoulder);
+    var lUpperArm = new THREE.Mesh(new THREE.CapsuleGeometry(0.072, 0.22, 8, 12), hoodieMat);
+    lUpperArm.position.set(-0.25, 0.38, -0.11);
+    lUpperArm.rotation.set(0.68, 0.0, 0.16);
+    lUpperArm.castShadow = true;
+    anglerGroup.add(lUpperArm);
+    var lForearm = new THREE.Mesh(new THREE.CapsuleGeometry(0.060, 0.22, 8, 12), hoodieMat);
+    lForearm.position.set(-0.18, 0.27, -0.26);
+    lForearm.rotation.set(1.28, 0.0, -0.45);
+    lForearm.castShadow = true;
+    anglerGroup.add(lForearm);
+    var lHand = new THREE.Mesh(new THREE.SphereGeometry(0.052, 10, 8), skinMat);
+    lHand.position.set(-0.11, 0.23, -0.36);
+    anglerGroup.add(lHand);
+
+    // Right arm -> Rod handle
+    var rShoulder = new THREE.Mesh(new THREE.SphereGeometry(0.105, 12, 10), hoodieMat);
+    rShoulder.position.set(0.24, 0.52, -0.02);
+    rShoulder.castShadow = true;
+    anglerGroup.add(rShoulder);
+    var rUpperArm = new THREE.Mesh(new THREE.CapsuleGeometry(0.072, 0.22, 8, 12), hoodieMat);
+    rUpperArm.position.set(0.27, 0.39, -0.07);
+    rUpperArm.rotation.set(0.42, 0.0, -0.18);
+    rUpperArm.castShadow = true;
+    anglerGroup.add(rUpperArm);
+    var rForearm = new THREE.Mesh(new THREE.CapsuleGeometry(0.060, 0.20, 8, 12), hoodieMat);
+    rForearm.position.set(0.28, 0.36, -0.16);
+    rForearm.rotation.set(1.18, 0.0, -0.05);
+    rForearm.castShadow = true;
+    anglerGroup.add(rForearm);
+    var rHand = new THREE.Mesh(new THREE.SphereGeometry(0.052, 10, 8), skinMat);
+    rHand.position.set(0.28, 0.40, -0.22);
+    anglerGroup.add(rHand);
+
+    // Neck + Smooth Sculpted Head + Curved Baseball Cap
+    var neck = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.082, 0.12, 12), skinMat);
+    neck.position.set(0, 0.67, -0.03);
+    anglerGroup.add(neck);
+
+    var head = new THREE.Mesh(new THREE.SphereGeometry(0.155, 18, 14), skinMat);
+    head.scale.set(0.94, 1.06, 1.0);
+    head.position.set(0, 0.79, -0.04);
     head.castShadow = true;
     anglerGroup.add(head);
 
-    var cap = new THREE.Mesh(new THREE.SphereGeometry(0.175, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.55), capMat);
-    cap.position.set(0, 0.83, -0.02);
+    var cap = new THREE.Mesh(new THREE.SphereGeometry(0.162, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.56), capMat);
+    cap.scale.set(0.96, 1.02, 1.04);
+    cap.position.set(0, 0.815, -0.04);
+    cap.rotation.x = -0.12;
+    cap.castShadow = true;
     anglerGroup.add(cap);
-    var brim = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.03, 0.18), capMat);
-    brim.position.set(0, 0.83, -0.18);
+
+    // Curved sculpted cap brim (no blocky box!)
+    var brimGeo = new THREE.CylinderGeometry(0.155, 0.162, 0.022, 16, 1, false, -Math.PI * 0.38, Math.PI * 0.76);
+    var brim = new THREE.Mesh(brimGeo, capBrimMat);
+    brim.position.set(0, 0.82, -0.11);
+    brim.rotation.y = Math.PI;
+    brim.rotation.x = 0.06;
+    brim.scale.set(1.0, 1.0, 1.42);
+    brim.castShadow = true;
     anglerGroup.add(brim);
 
     // Spare fishing rod resting on port gunwale
@@ -890,34 +1000,33 @@
     this.charTailPivot.add(tailMesh);
     this.charBody.add(this.charTailPivot);
 
-    // 4. Cleanly Fitted Outfits on Sculpted Charlotte (zero clipping!)
+    // 4. Cleanly Hug-Fitted Outfits on Sculpted Charlotte (conformed SDF shells, zero clipping!)
     this.outfitMeshes = {};
-    // 1. Yellow Raincoat (fit_rain)
-    var rainMat = new THREE.MeshStandardMaterial({ color: 0xE8C428, roughness: 0.36, metalness: 0.05 });
-    var rainCoat = new THREE.Mesh(new THREE.CylinderGeometry(0.172, 0.202, 0.42, 16), rainMat);
-    rainCoat.scale.set(0.96, 1.0, 1.14);
-    rainCoat.position.set(0, 0.47, -0.02);
-    rainCoat.rotation.x = 0.56;
+    // 1. Yellow Raincoat (fit_rain) — SDF-conformed slicker hugging Charlotte's torso
+    var rainMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.34, metalness: 0.06 });
+    var rainCoat = new THREE.Mesh(window.CharlotteMesh.createRaincoatGeometry(THREE), rainMat);
+    rainCoat.castShadow = true;
+    rainCoat.receiveShadow = true;
     rainCoat.visible = false;
     this.charBody.add(rainCoat);
     this.outfitMeshes.fit_rain = rainCoat;
 
-    // 2. Plaid Bandana (fit_plaid)
-    var bandanaMat = new THREE.MeshStandardMaterial({ color: 0xB8322E, roughness: 0.85 });
-    var bandana = new THREE.Mesh(new THREE.ConeGeometry(0.135, 0.21, 4), bandanaMat);
-    bandana.position.set(0, 0.635, -0.295);
-    bandana.rotation.x = Math.PI - 0.16;
-    bandana.rotation.y = Math.PI / 4;
+    // 2. Plaid Bandana (fit_plaid) — True procedural red-navy-cream flannel plaid
+    var bandanaMat = new THREE.MeshStandardMaterial({ map: this.tex.plaid, roughness: 0.86, side: THREE.DoubleSide });
+    var bandana = new THREE.Mesh(new THREE.ConeGeometry(0.142, 0.22, 6, 1, false), bandanaMat);
+    bandana.scale.set(1.08, 1.0, 0.62);
+    bandana.position.set(0, 0.625, -0.285);
+    bandana.rotation.x = Math.PI - 0.22;
+    bandana.castShadow = true;
     bandana.visible = false;
     this.charBody.add(bandana);
     this.outfitMeshes.fit_plaid = bandana;
 
-    // 3. Cream Cable-Knit Sweater (fit_sweater)
-    var sweaterMat = new THREE.MeshStandardMaterial({ color: 0xEFE5CE, roughness: 0.94 });
-    var sweater = new THREE.Mesh(new THREE.CylinderGeometry(0.172, 0.200, 0.40, 16), sweaterMat);
-    sweater.scale.set(0.96, 1.0, 1.14);
-    sweater.position.set(0, 0.47, -0.02);
-    sweater.rotation.x = 0.56;
+    // 3. Cream Cable-Knit Sweater (fit_sweater) — SDF-conformed thick cable-knit shell
+    var sweaterMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.94, metalness: 0.0 });
+    var sweater = new THREE.Mesh(window.CharlotteMesh.createSweaterGeometry(THREE), sweaterMat);
+    sweater.castShadow = true;
+    sweater.receiveShadow = true;
     sweater.visible = false;
     this.charBody.add(sweater);
     this.outfitMeshes.fit_sweater = sweater;

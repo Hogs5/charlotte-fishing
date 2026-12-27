@@ -7,12 +7,17 @@
   var miniCtx = minimapCanvas.getContext("2d");
 
   var shackCanvas = document.getElementById("shackCanvas");
-  var shackCtx = shackCanvas.getContext("2d");
-  shackCtx.imageSmoothingEnabled = false;
+  var shack3d = null;
+  function ensureShack3D() {
+    if (!shack3d && global.Shack3DEngine) {
+      shack3d = new global.Shack3DEngine(shackCanvas);
+    }
+    return shack3d;
+  }
 
   var catchFishCanvas = document.getElementById("catchFishCanvas");
   var catchFishCtx = catchFishCanvas.getContext("2d");
-  catchFishCtx.imageSmoothingEnabled = false;
+  catchFishCtx.imageSmoothingEnabled = true;
 
   var save = FishDB.loadSave();
   var scene3d = new global.Scene3DEngine(canvas);
@@ -319,9 +324,11 @@
   }
 
   function renderCatchPolaroidCard(c) {
-    GBA.rect(catchFishCtx, 0, 0, 192, 128, "ov_wat_mid");
-    GBA.rect(catchFishCtx, 0, 0, 192, 36, "ov_sky_1");
-    FishDB.drawPixelFish(catchFishCtx, c.speciesId, 96, 74, 3.6);
+    var w = catchFishCanvas.width;
+    var h = catchFishCanvas.height;
+    catchFishCtx.imageSmoothingEnabled = true;
+    FishDB.drawOvercastBackdrop(catchFishCtx, w, h);
+    FishDB.drawFishArt(catchFishCtx, c.speciesId, w * 0.5, h * 0.56, w / 215);
     catchPbBadge.classList.toggle("hidden", !c.isPB);
     catchToyBadge.classList.toggle("hidden", !c.toyBoosted);
     catchName.textContent = c.name;
@@ -422,7 +429,8 @@
     if (state.shackPetAnim > 0) state.shackPetAnim = Math.max(0, state.shackPetAnim - dt);
 
     if (state.shackOpen) {
-      Modes.renderShackScene(shackCtx, save, state.time, state.shackPetAnim);
+      var s3 = ensureShack3D();
+      if (s3) s3.render(save, state.time, state.shackPetAnim, dt);
     }
 
     // Update Boat Physics & Cove Proximity
@@ -659,7 +667,8 @@
     shackModal.classList.remove("hidden");
     shackMsg.textContent = "TAP CHARLOTTE TO PET • TOYS BOOST BIG FISH!";
     renderShackShop();
-    Modes.renderShackScene(shackCtx, save, state.time, state.shackPetAnim);
+    var s3 = ensureShack3D();
+    if (s3) s3.render(save, state.time, state.shackPetAnim, 0.016);
   }
 
   function closeShack() {
@@ -682,15 +691,23 @@
         var entry = save.album[i];
         var card = document.createElement("div");
         card.className = "polaroid-card";
+        var wrap = document.createElement("div");
+        wrap.className = "polaroid-photo-wrap";
         var mini = document.createElement("canvas");
-        mini.width = 96;
-        mini.height = 64;
+        mini.width = 240;
+        mini.height = 160;
         var mctx = mini.getContext("2d");
-        mctx.imageSmoothingEnabled = false;
-        GBA.rect(mctx, 0, 0, 96, 64, "ov_wat_mid");
-        GBA.rect(mctx, 0, 0, 96, 20, "ov_sky_1");
-        FishDB.drawPixelFish(mctx, entry.speciesId, 48, 36, 1.9);
-        card.appendChild(mini);
+        mctx.imageSmoothingEnabled = true;
+        FishDB.drawOvercastBackdrop(mctx, 240, 160);
+        FishDB.drawFishArt(mctx, entry.speciesId, 120, 90, 1.12);
+        wrap.appendChild(mini);
+        if (entry.isPB) {
+          var pb = document.createElement("span");
+          pb.className = "polaroid-pb-pill";
+          pb.textContent = "NEW PB!";
+          wrap.appendChild(pb);
+        }
+        card.appendChild(wrap);
         var cap = document.createElement("div");
         cap.className = "polaroid-cap";
         cap.innerHTML = "<strong>" + entry.name + "</strong><br>" + entry.weightLabel + (entry.cash ? " • +$" + entry.cash : "");
