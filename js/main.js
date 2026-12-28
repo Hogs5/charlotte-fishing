@@ -685,7 +685,8 @@
   // =========================================================================
   function openAlbum() {
     AudioSFX.unlock();
-    albumStats.textContent = (save.totalCatches || 0) + " CATCHES • $" + (save.cash || 0);
+    var tc = save.totalCatches || 0;
+    albumStats.textContent = tc + (tc === 1 ? " CATCH • $" : " CATCHES • $") + (save.cash || 0);
     albumGrid.innerHTML = "";
     if (!save.album || !save.album.length) {
       albumGrid.innerHTML = '<div class="album-empty">Steer out to a Jordan Lake cove, tap ANCHOR, and land your first fish!</div>';

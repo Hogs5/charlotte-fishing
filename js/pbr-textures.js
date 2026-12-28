@@ -526,6 +526,46 @@
     return tex;
   }
 
+
+  function buildFurPBR(THREE) {
+    var size = 256;
+    var heights = new Float32Array(size * size);
+    var rCanvas = makeCanvas(size, size);
+    var rCtx = rCanvas.getContext("2d");
+    var rImg = rCtx.createImageData(size, size);
+
+    // Directional fine short-coat fur strokes (tileable)
+    for (var y = 0; y < size; y++) {
+      var v = y / size;
+      for (var x = 0; x < size; x++) {
+        var u = x / size;
+        // High-frequency horizontal x low-frequency vertical creates sleek downward hair strands
+        var strandA = tileableNoise(u, v * 0.25, 48, 301);
+        var strandB = tileableNoise(u + 0.015 * Math.sin(v * Math.PI * 4), v * 0.35, 32, 317);
+        var tuft = fbmTileable(u, v * 0.5, 10, 3, 331);
+        var h = 0.45 * strandA + 0.35 * strandB + 0.20 * tuft;
+        heights[y * size + x] = h;
+
+        // Velvety roughness variation (0.78 - 0.92) so coat catches warm light softly instead of flat clay
+        var rough = Math.round((0.78 + (1.0 - h) * 0.14) * 255);
+        var idx = (y * size + x) * 4;
+        rImg.data[idx] = rough;
+        rImg.data[idx + 1] = rough;
+        rImg.data[idx + 2] = rough;
+        rImg.data[idx + 3] = 255;
+      }
+    }
+    rCtx.putImageData(rImg, 0, 0);
+    var roughnessMap = new THREE.CanvasTexture(rCanvas);
+    roughnessMap.wrapS = THREE.RepeatWrapping;
+    roughnessMap.wrapT = THREE.RepeatWrapping;
+    roughnessMap.repeat.set(2, 2);
+    roughnessMap.needsUpdate = true;
+
+    var normalMap = heightToNormalTexture(THREE, heights, size, 1.35, 2, 2);
+    return { normalMap: normalMap, roughnessMap: roughnessMap };
+  }
+
   global.PBRTextures = {
     createAll: function (THREE) {
       return {
@@ -539,7 +579,8 @@
         sparkle: buildSparkleSprite(THREE),
         plaid: buildPlaidTexture(THREE),
         cabinWood: buildCabinWoodPBR(THREE),
-        braidedRug: buildBraidedRugTexture(THREE)
+        braidedRug: buildBraidedRugTexture(THREE),
+        fur: buildFurPBR(THREE)
       };
     }
   };

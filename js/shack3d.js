@@ -143,18 +143,23 @@
     var hemi = new THREE.HemisphereLight(0x9CB4BE, 0x3A2718, 0.82);
     this.scene.add(hemi);
 
-    // Cool overcast daylight streaming in through the Jordan Lake window
-    var winLight = new THREE.DirectionalLight(0xC6DCE6, 1.25);
+    // Cool overcast daylight streaming in through the Jordan Lake window (balanced so Charlotte isn't silhouetted)
+    var winLight = new THREE.DirectionalLight(0xC6DCE6, 0.95);
     winLight.position.set(0.3, 2.4, -2.2);
     winLight.castShadow = true;
     winLight.shadow.mapSize.set(512, 512);
     winLight.shadow.bias = -0.001;
     this.scene.add(winLight);
 
-    // Gentle front fill so Charlotte's golden face & charcoal muzzle read clearly
-    var frontFill = new THREE.DirectionalLight(0xFFE4C0, 0.52);
-    frontFill.position.set(-1.1, 1.8, 3.4);
+    // Flattering warm front-3/4 portrait key light illuminating Charlotte's eyes, muzzle & cream chest ruff
+    var frontFill = new THREE.DirectionalLight(0xFFE6C6, 1.05);
+    frontFill.position.set(-1.15, 1.85, 3.25);
     this.scene.add(frontFill);
+
+    // Soft warm right-front bounce fill so her cheek ruffs and floppy ears never fall into muddy shadow
+    var frontBounce = new THREE.DirectionalLight(0xFFDAB2, 0.42);
+    frontBounce.position.set(1.45, 1.55, 2.85);
+    this.scene.add(frontBounce);
 
     // Warm cabin baseline glow (boosted when lantern & stove are unlocked)
     this.cabinBaseLight = new THREE.PointLight(0xFFAE52, 0.95, 7.5, 1.6);
@@ -540,7 +545,7 @@
     this.charGroup = new THREE.Group();
     this.charGroup.position.set(-0.08, 0.02, 0.22);
     this.charGroup.scale.setScalar(1.32);
-    this.charGroup.rotation.y = 2.86; // Warm 3/4 portrait toward player
+    this.charGroup.rotation.y = 2.83; // Flattering warm 3/4 portrait showing tapered snout, floppy ears & plume tail
     this.scene.add(this.charGroup);
 
     var charAO = new THREE.Mesh(
@@ -551,15 +556,37 @@
     charAO.position.y = 0.012;
     this.charGroup.add(charAO);
 
-    var furMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, metalness: 0.0 });
-    var noseMat = new THREE.MeshStandardMaterial({ color: 0x111114, roughness: 0.18, metalness: 0.15 });
-    var tongueMat = new THREE.MeshStandardMaterial({ color: 0xE86A8C, roughness: 0.42 });
+    var furMat = new THREE.MeshStandardMaterial({
+      vertexColors: true,
+      normalMap: this.tex.fur ? this.tex.fur.normalMap : null,
+      normalScale: new THREE.Vector2(0.18, 0.18),
+      roughnessMap: this.tex.fur ? this.tex.fur.roughnessMap : null,
+      roughness: 0.86,
+      metalness: 0.0
+    });
+    var noseMat = new THREE.MeshStandardMaterial({ color: 0x161519, roughness: 0.16, metalness: 0.12 });
+    var tongueMat = new THREE.MeshStandardMaterial({ color: 0xEE7A98, roughness: 0.36, metalness: 0.02 });
+    var eyeRimMat = new THREE.MeshStandardMaterial({ color: 0x1C1614, roughness: 0.45 });
+    var irisMat = new THREE.MeshStandardMaterial({
+      color: 0x5A3218,
+      emissive: 0x221006,
+      emissiveIntensity: 0.85,
+      roughness: 0.10,
+      metalness: 0.08
+    });
+    var pupilMat = new THREE.MeshStandardMaterial({ color: 0x0A090B, roughness: 0.06, metalness: 0.15 });
     var eyeWhiteMat = new THREE.MeshBasicMaterial({ color: 0xFFFFFF });
     var collarMat = new THREE.MeshStandardMaterial({
-      color: 0xFF4DA6,
-      emissive: 0xFF4DA6,
-      emissiveIntensity: 2.0,
-      roughness: 0.28
+      color: 0xF24E9A,
+      emissive: 0xF24E9A,
+      emissiveIntensity: 0.85,
+      roughness: 0.32,
+      metalness: 0.08
+    });
+    var brassTagMat = new THREE.MeshStandardMaterial({
+      color: 0xE6C36A,
+      roughness: 0.28,
+      metalness: 0.78
     });
 
     this.charBody = new THREE.Group();
@@ -570,15 +597,37 @@
     bodyMesh.receiveShadow = true;
     this.charBody.add(bodyMesh);
 
-    var collar = new THREE.Mesh(new THREE.TorusGeometry(0.128, 0.024, 12, 24), collarMat);
-    collar.position.set(0, 0.74, -0.175);
+    // Sleek glowing pink collar (well-proportioned strap like charlotte-03, not a thick neon donut)
+    var collar = new THREE.Mesh(new THREE.TorusGeometry(0.125, 0.018, 12, 28), collarMat);
+    collar.position.set(0, 0.742, -0.175);
     collar.rotation.x = Math.PI / 2 + 0.24;
     this.charBody.add(collar);
 
-    var tag = new THREE.Mesh(new THREE.SphereGeometry(0.032, 10, 8), collarMat);
-    tag.scale.set(1.0, 1.12, 0.55);
-    tag.position.set(0, 0.685, -0.30);
-    this.charBody.add(tag);
+    // Subtle warm pink collar glow accent on her cream chest ruff
+    var collarGlow = new THREE.PointLight(0xFF6BB5, 0.10, 0.95, 2.0);
+    collarGlow.position.set(0, 0.68, -0.40);
+    this.charBody.add(collarGlow);
+
+    // Cute sculpted pink & brass heart tag
+    var tagGroup = new THREE.Group();
+    tagGroup.position.set(0, 0.688, -0.298);
+    var bail = new THREE.Mesh(new THREE.TorusGeometry(0.010, 0.0028, 8, 14), brassTagMat);
+    bail.position.y = 0.020;
+    tagGroup.add(bail);
+    var hLobeL = new THREE.Mesh(new THREE.SphereGeometry(0.016, 10, 8), collarMat);
+    hLobeL.scale.set(1.0, 1.0, 0.45);
+    hLobeL.position.set(-0.010, 0.005, 0);
+    tagGroup.add(hLobeL);
+    var hLobeR = new THREE.Mesh(new THREE.SphereGeometry(0.016, 10, 8), collarMat);
+    hLobeR.scale.set(1.0, 1.0, 0.45);
+    hLobeR.position.set(0.010, 0.005, 0);
+    tagGroup.add(hLobeR);
+    var hTip = new THREE.Mesh(new THREE.ConeGeometry(0.021, 0.028, 10), collarMat);
+    hTip.scale.set(1.0, 1.0, 0.45);
+    hTip.rotation.z = Math.PI;
+    hTip.position.set(0, -0.010, 0);
+    tagGroup.add(hTip);
+    this.charBody.add(tagGroup);
 
     this.charHead = new THREE.Group();
     this.charHead.position.set(0, 0.92, -0.195);
@@ -588,24 +637,48 @@
     headMesh.castShadow = true;
     this.charHead.add(headMesh);
 
-    var nose = new THREE.Mesh(new THREE.SphereGeometry(0.036, 12, 10), noseMat);
-    nose.scale.set(1.12, 0.82, 0.88);
-    nose.position.set(0, -0.022, -0.312);
+    // Sculpted glossy black wet dog nose sitting cleanly on the tapered snout tip
+    var nose = new THREE.Mesh(new THREE.SphereGeometry(0.031, 14, 12), noseMat);
+    nose.scale.set(1.16, 0.80, 0.84);
+    nose.position.set(0, -0.016, -0.292);
     this.charHead.add(nose);
 
-    var tongue = new THREE.Mesh(new THREE.SphereGeometry(0.034, 10, 8), tongueMat);
-    tongue.scale.set(0.82, 0.36, 1.35);
-    tongue.position.set(0, -0.078, -0.232);
-    tongue.rotation.x = 0.38;
+    // Happy curved pink puppy tongue peeking out of her smile
+    var tongue = new THREE.Mesh(new THREE.SphereGeometry(0.030, 12, 10), tongueMat);
+    tongue.scale.set(0.84, 0.34, 1.38);
+    tongue.position.set(0, -0.072, -0.228);
+    tongue.rotation.x = 0.42;
     this.charHead.add(tongue);
 
+    // Expressive multi-layered warm shepherd eyes (soft rim + warm amber iris + glossy pupil + double catchlight)
     for (var e = -1; e <= 1; e += 2) {
-      var eye = new THREE.Mesh(new THREE.SphereGeometry(0.028, 10, 10), noseMat);
-      eye.position.set(e * 0.072, 0.050, -0.145);
-      this.charHead.add(eye);
-      var glint = new THREE.Mesh(new THREE.SphereGeometry(0.010, 8, 8), eyeWhiteMat);
-      glint.position.set(e * 0.072 + 0.009, 0.059, -0.169);
-      this.charHead.add(glint);
+      var eyeGroup = new THREE.Group();
+      eyeGroup.position.set(e * 0.066, 0.056, -0.138);
+      eyeGroup.rotation.y = e * -0.22;
+
+      var rim = new THREE.Mesh(new THREE.SphereGeometry(0.031, 12, 10), eyeRimMat);
+      rim.scale.set(1.06, 0.94, 0.72);
+      rim.position.z = 0.004;
+      eyeGroup.add(rim);
+
+      var iris = new THREE.Mesh(new THREE.SphereGeometry(0.027, 14, 12), irisMat);
+      iris.scale.set(1.0, 0.96, 0.88);
+      eyeGroup.add(iris);
+
+      var pupil = new THREE.Mesh(new THREE.SphereGeometry(0.018, 12, 10), pupilMat);
+      pupil.scale.set(1.0, 1.0, 0.75);
+      pupil.position.set(0, 0, -0.013);
+      eyeGroup.add(pupil);
+
+      var glintMain = new THREE.Mesh(new THREE.SphereGeometry(0.0075, 8, 8), eyeWhiteMat);
+      glintMain.position.set(0.009, 0.009, -0.022);
+      eyeGroup.add(glintMain);
+
+      var glintSub = new THREE.Mesh(new THREE.SphereGeometry(0.0038, 8, 8), eyeWhiteMat);
+      glintSub.position.set(-0.008, -0.006, -0.023);
+      eyeGroup.add(glintSub);
+
+      this.charHead.add(eyeGroup);
     }
 
     this.charTailPivot = new THREE.Group();
