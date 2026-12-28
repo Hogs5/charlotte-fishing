@@ -137,19 +137,35 @@
       { id: "rod_2", name: "CARBON PRO COMBO",    price: 100, desc: "+30% Cash, steady line",   cashMult: 1.30, tensionAssist: 0.28 },
       { id: "rod_3", name: "TOURNAMENT GRAPHITE", price: 210, desc: "+50% Cash, trophy control",cashMult: 1.50, tensionAssist: 0.42 }
     ],
+    lures: [
+      { id: "lure_worm",    name: "LIVE EARTHWORMS",  shortName: "WORMS",     price: 0,   desc: "Reliable all-around lake bites",             biteSpeed: 1.00, bigBonus: 0.00, speciesBoost: [],                                                bobberCol: "#D93B3B" },
+      { id: "lure_minnow",  name: "CRAPPIE MINNOWS",  shortName: "MINNOWS",   price: 30,  desc: "+35% faster bites • Crappie & Bluegill",     biteSpeed: 1.35, bigBonus: 0.00, speciesBoost: ["black_crappie","white_crappie","bluegill","white_bass"], bobberCol: "#4CC9E0" },
+      { id: "lure_popper",  name: "TOPWATER POPPER",  shortName: "POPPER",    price: 55,  desc: "Attracts Bass • +10% Big Fish",              biteSpeed: 1.10, bigBonus: 0.10, speciesBoost: ["largemouth","trophy_bass"],                      bobberCol: "#5FD45B" },
+      { id: "lure_crank",   name: "DEEP CRANKBAIT",   shortName: "CRANKBAIT", price: 85,  desc: "Attracts Stripers & Gar • +15% Big Fish",    biteSpeed: 1.15, bigBonus: 0.15, speciesBoost: ["striped_bass","night_striper","spotted_gar"],    bobberCol: "#F28B30" },
+      { id: "lure_stink",   name: "CATFISH STINKBAIT",shortName: "STINKBAIT", price: 110, desc: "Heavy bottom bites • Huge Catfish +20%",     biteSpeed: 1.20, bigBonus: 0.20, speciesBoost: ["channel_cat","warmouth"],                        bobberCol: "#B36AE2" },
+      { id: "lure_spinner", name: "GOLD SPINNERBAIT", shortName: "SPINNER",   price: 165, desc: "Trophy magnet • Lunkers & Bass +30% Big!",   biteSpeed: 1.25, bigBonus: 0.30, speciesBoost: ["golden_lunker","trophy_bass","night_striper"],   bobberCol: "#FFD147" }
+    ],
     toys: [
-      { id: "toy_none",     name: "NO TOY EQUIPPED",   price: 0,   desc: "Standard fish sizes",         bigBoost: 0.00, col: "stn_1" },
-      { id: "toy_softball", name: "YELLOW SOFTBALL",   price: 25,  desc: "+15% Big Fish Chance",        bigBoost: 0.15, col: "yel_2" },
-      { id: "toy_bass",     name: "SQUEAKY GREEN BASS",price: 65,  desc: "+30% Big Fish Chance",        bigBoost: 0.30, col: "grn_3" },
-      { id: "toy_rope",     name: "BRAIDED ROPE TUG",  price: 120, desc: "+45% Big Fish Chance",        bigBoost: 0.45, col: "red_1" },
-      { id: "toy_duck",     name: "LUCKY LAKE DUCK",   price: 195, desc: "+65% Big & Trophy Fish!",     bigBoost: 0.65, col: "sun_2" }
+      { id: "toy_none",     name: "NO TOY EQUIPPED",    price: 0,   desc: "Standard fish sizes",         bigBoost: 0.00, col: "stn_1" },
+      { id: "toy_softball", name: "YELLOW SOFTBALL",    price: 25,  desc: "+15% Big Fish Chance",        bigBoost: 0.15, col: "yel_2" },
+      { id: "toy_frisbee",  name: "FLOATING FRISBEE",   price: 45,  desc: "+22% Big Fish Chance",        bigBoost: 0.22, col: "sky_2" },
+      { id: "toy_bass",     name: "SQUEAKY GREEN BASS", price: 65,  desc: "+30% Big Fish Chance",        bigBoost: 0.30, col: "grn_3" },
+      { id: "toy_trout",    name: "CRINKLE TROUT",      price: 90,  desc: "+38% Big Fish Chance",        bigBoost: 0.38, col: "teal_2" },
+      { id: "toy_rope",     name: "BRAIDED ROPE TUG",   price: 120, desc: "+45% Big Fish Chance",        bigBoost: 0.45, col: "red_1" },
+      { id: "toy_beaver",   name: "PLUSH BEAVER",       price: 155, desc: "+55% Big Fish Chance",        bigBoost: 0.55, col: "brn_2" },
+      { id: "toy_duck",     name: "LUCKY LAKE DUCK",    price: 195, desc: "+65% Big & Trophy Fish!",     bigBoost: 0.65, col: "sun_2" },
+      { id: "toy_goldball", name: "GOLDEN TENNIS BALL", price: 260, desc: "+80% Big & Trophy Fish!",     bigBoost: 0.80, col: "sun_2" }
     ],
     outfits: [
-      { id: "fit_collar",  name: "PINK COLLAR",     price: 0,   desc: "Charlotte's signature look", col: "char_pink" },
-      { id: "fit_rain",    name: "YELLOW RAINCOAT", price: 35,  desc: "Overcast lake slicker",      col: "yel_2" },
-      { id: "fit_plaid",   name: "PLAID BANDANA",   price: 60,  desc: "Cozy red-navy flannel",      col: "boat_red_2" },
-      { id: "fit_sweater", name: "CREAM SWEATER",   price: 95,  desc: "Thick cable-knit warmth",    col: "boat_crm" },
-      { id: "fit_cap",     name: "CAPTAIN'S CAP",   price: 150, desc: "First mate of Jordan Lake",  col: "dnm_1" }
+      { id: "fit_collar",   name: "PINK COLLAR",      price: 0,   desc: "Charlotte's signature look",        col: "char_pink" },
+      { id: "fit_rain",     name: "YELLOW RAINCOAT",  price: 35,  desc: "Overcast lake slicker",             col: "yel_2" },
+      { id: "fit_lifevest", name: "ORANGE LIFE VEST", price: 50,  desc: "Safety orange + reflective strap",  col: "sun_2" },
+      { id: "fit_plaid",    name: "PLAID BANDANA",    price: 60,  desc: "Cozy red-navy flannel",             col: "boat_red_2" },
+      { id: "fit_beanie",   name: "COZY KNIT BEANIE", price: 80,  desc: "Forest-green knit with pom-pom",    col: "grn_3" },
+      { id: "fit_sweater",  name: "CREAM SWEATER",    price: 95,  desc: "Thick cable-knit warmth",           col: "boat_crm" },
+      { id: "fit_camo",     name: "CAMO FISHING VEST",price: 125, desc: "Olive & tan outdoor field vest",    col: "grn_2" },
+      { id: "fit_cap",      name: "CAPTAIN'S CAP",    price: 150, desc: "First mate of Jordan Lake",         col: "dnm_1" },
+      { id: "fit_hoodie",   name: "RED LAKE HOODIE",  price: 180, desc: "Cozy crimson lakeside pullover",    col: "boat_red_2" }
     ],
     decor: [
       { id: "dec_lantern", name: "BRASS LANTERN",   price: 30,  desc: "Warm glow by the window" },
@@ -174,9 +190,19 @@
     return list[0] || null;
   }
 
+  function getEquippedLure(save) {
+    return findShopItem("lures", (save && save.equippedLure) || "lure_worm");
+  }
+
+  function getLureBiteSpeed(save) {
+    var lure = getEquippedLure(save);
+    return lure && lure.biteSpeed ? lure.biteSpeed : 1.0;
+  }
+
   function getBigFishBoost(save, petBuffActive) {
     var toy = findShopItem("toys", (save && save.equippedToy) || "toy_none");
-    var boost = toy ? toy.bigBoost : 0;
+    var lure = getEquippedLure(save);
+    var boost = (toy ? toy.bigBoost : 0) + (lure && lure.bigBonus ? lure.bigBonus : 0);
     if (petBuffActive) boost += 0.15;
     return boost;
   }
@@ -209,6 +235,8 @@
     }
 
     var bigBoost = getBigFishBoost(save, petBuffActive);
+    var lure = getEquippedLure(save);
+    var boostedSpecies = (lure && lure.speciesBoost) ? lure.speciesBoost : [];
     var pool = [];
     var total = 0;
     for (var i = 0; i < SPECIES.length; i++) {
@@ -216,6 +244,9 @@
       if (allowedIds && allowedIds.indexOf(sp.id) === -1) continue;
       if (!allowedIds && (spotIdOrPool === "creek" || spotIdOrPool === "dock") && sp.spot !== spotIdOrPool) continue;
       var w = sp.rarity;
+      if (boostedSpecies.indexOf(sp.id) >= 0) {
+        w = Math.round(w * 2.4);
+      }
       if ((hotspotBonus || bigBoost > 0) && sp.rarity <= 20) {
         w = Math.round(w * (1 + (hotspotBonus ? 0.65 : 0) + bigBoost * 1.4));
       }
@@ -688,6 +719,8 @@
       pets: 0,
       ownedTackle: ["rod_0"],
       equippedRod: "rod_0",
+      ownedLures: ["lure_worm"],
+      equippedLure: "lure_worm",
       ownedToys: ["toy_none"],
       equippedToy: "toy_none",
       ownedOutfits: ["fit_collar"],
@@ -730,10 +763,12 @@
     var item = findShopItem(cat, itemId);
     if (!item) return { ok: false, msg: "ITEM NOT FOUND" };
     var ownedKey = cat === "tackle" ? "ownedTackle"
+      : cat === "lures" ? "ownedLures"
       : cat === "toys" ? "ownedToys"
       : cat === "outfits" ? "ownedOutfits"
       : "ownedDecor";
     var equipKey = cat === "tackle" ? "equippedRod"
+      : cat === "lures" ? "equippedLure"
       : cat === "toys" ? "equippedToy"
       : cat === "outfits" ? "equippedOutfit"
       : null;
@@ -802,6 +837,8 @@
     SHOP: SHOP,
     getById: getById,
     findShopItem: findShopItem,
+    getEquippedLure: getEquippedLure,
+    getLureBiteSpeed: getLureBiteSpeed,
     getBigFishBoost: getBigFishBoost,
     getCashMult: getCashMult,
     getTensionAssist: getTensionAssist,

@@ -839,6 +839,28 @@
       ctx.fillRect(18, -14, 3, 3);
       ctx.fillStyle = "#223044"; // navy check
       ctx.fillRect(19, -13, 1, 2);
+    } else if (outfitId === "fit_lifevest") {
+      ctx.fillStyle = "#D94E12";
+      ctx.fillRect(12, -15, 9, 6);
+      ctx.fillStyle = "#FF6E24";
+      ctx.fillRect(13, -15, 7, 5);
+      ctx.fillStyle = "#EEF6FA"; // reflective safety strap
+      ctx.fillRect(13, -13, 7, 1);
+    } else if (outfitId === "fit_camo") {
+      ctx.fillStyle = "#485434";
+      ctx.fillRect(12, -15, 9, 6);
+      ctx.fillStyle = "#6C7A4D";
+      ctx.fillRect(13, -15, 7, 4);
+      ctx.fillStyle = "#94845B"; // tan camo patch
+      ctx.fillRect(14, -14, 2, 2);
+      ctx.fillRect(18, -13, 2, 2);
+    } else if (outfitId === "fit_hoodie") {
+      ctx.fillStyle = "#8C1A22";
+      ctx.fillRect(12, -15, 9, 6);
+      ctx.fillStyle = "#C42A36";
+      ctx.fillRect(13, -15, 7, 4);
+      ctx.fillStyle = "#A3202A"; // folded hood at neck
+      ctx.fillRect(14, -16, 4, 2);
     }
 
     // Glowing Pink LED Collar (#FF4DA6) + Gold Heart Tag!
@@ -888,6 +910,13 @@
       ctx.fillRect(21, hy - 1, 4, 1);
       ctx.fillStyle = "#F6C958"; // gold badge
       ctx.fillRect(20, hy - 2, 1, 1);
+    } else if (outfitId === "fit_beanie") {
+      ctx.fillStyle = "#1B442A";
+      ctx.fillRect(17, hy - 1, 6, 2);
+      ctx.fillStyle = "#2E6D45";
+      ctx.fillRect(18, hy - 3, 4, 2);
+      ctx.fillStyle = "#F2EAD8"; // cozy cream pom-pom
+      ctx.fillRect(19, hy - 4, 2, 2);
     }
 
     // Equipped Lucky Toy resting beside Charlotte on the bow!
@@ -913,6 +942,26 @@
         ctx.fillRect(7, -11, 4, 4);
         ctx.fillStyle = "#E6722E";
         ctx.fillRect(11, -10, 1, 1);
+      } else if (toyId === "toy_frisbee") {
+        ctx.fillStyle = "#32A8E8";
+        ctx.fillRect(6, -10, 6, 2);
+        ctx.fillStyle = "#F4F7FA";
+        ctx.fillRect(7, -10, 4, 1);
+      } else if (toyId === "toy_trout") {
+        ctx.fillStyle = "#3B9E8C";
+        ctx.fillRect(6, -10, 6, 3);
+        ctx.fillStyle = "#E87A90";
+        ctx.fillRect(7, -9, 4, 1);
+      } else if (toyId === "toy_beaver") {
+        ctx.fillStyle = "#7A4E2D";
+        ctx.fillRect(7, -11, 4, 3);
+        ctx.fillStyle = "#2F2520";
+        ctx.fillRect(5, -9, 2, 1);
+      } else if (toyId === "toy_goldball") {
+        ctx.fillStyle = "#FFD147";
+        ctx.fillRect(7, -11, 4, 4);
+        ctx.fillStyle = "#FFF8D6";
+        ctx.fillRect(8, -10, 2, 1);
       }
     }
 
@@ -1441,9 +1490,11 @@
       ctx.quadraticCurveTo((rodTipX + bobX) * 0.5, Math.max(rodTipY, bobY) - (state.fishPhase === "bb_fly" ? 16 : -sag * 0.3), bobX, bobY);
       ctx.stroke();
 
-      // Crisp red-and-white pixel bobber
+      // Crisp lure-tinted pixel bobber matching the equipped Lure/Bait!
+      var activeLure = (global.FishDB && global.FishDB.getEquippedLure) ? global.FishDB.getEquippedLure(save) : null;
+      var bobTopCol = (activeLure && activeLure.bobberCol) ? activeLure.bobberCol : "#D93B3B";
       var bobDip = state.fishPhase === "strike" ? Math.round(Math.sin(time * 32) * 3) : Math.round(Math.sin(time * 4) * 1);
-      ctx.fillStyle = "#D93B3B";
+      ctx.fillStyle = bobTopCol;
       ctx.fillRect(bobX - 1, bobY - 2 + bobDip, 3, 2);
       ctx.fillStyle = "#FFF5E4";
       ctx.fillRect(bobX - 1, bobY + bobDip, 3, 2);

@@ -537,6 +537,88 @@
     basketG.add(duckG);
     this.basketToys.toy_duck = duckG;
 
+    // Floating Frisbee (bright sky-blue disc with white rim)
+    var frisbeeG = new THREE.Group();
+    var frisDisc = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.18, 0.17, 0.032, 18),
+      new THREE.MeshStandardMaterial({ color: 0x32A8E8, roughness: 0.38, metalness: 0.05 })
+    );
+    frisbeeG.add(frisDisc);
+    var frisRim = new THREE.Mesh(
+      new THREE.TorusGeometry(0.172, 0.018, 8, 20),
+      new THREE.MeshStandardMaterial({ color: 0xF4F7FA, roughness: 0.42 })
+    );
+    frisRim.rotation.x = Math.PI / 2;
+    frisbeeG.add(frisRim);
+    frisbeeG.position.set(-0.22, 0.36, -0.06);
+    frisbeeG.rotation.set(0.38, 0.2, 0.65);
+    frisbeeG.visible = false;
+    basketG.add(frisbeeG);
+    this.basketToys.toy_frisbee = frisbeeG;
+
+    // Crinkle Trout (speckled teal & pink-stripe plush trout)
+    var troutG = new THREE.Group();
+    var troutBody = new THREE.Mesh(
+      new THREE.SphereGeometry(0.14, 14, 10),
+      new THREE.MeshStandardMaterial({ color: 0x3B9E8C, roughness: 0.72 })
+    );
+    troutBody.scale.set(1.55, 0.68, 0.56);
+    troutG.add(troutBody);
+    var troutStripe = new THREE.Mesh(
+      new THREE.BoxGeometry(0.28, 0.038, 0.17),
+      new THREE.MeshStandardMaterial({ color: 0xE87A90, roughness: 0.75 })
+    );
+    troutG.add(troutStripe);
+    troutG.position.set(0.20, 0.36, -0.10);
+    troutG.rotation.set(0.2, -0.45, -0.32);
+    troutG.visible = false;
+    basketG.add(troutG);
+    this.basketToys.toy_trout = troutG;
+
+    // Plush Beaver (warm brown body + dark flat paddle tail)
+    var beaverG = new THREE.Group();
+    var beavBody = new THREE.Mesh(
+      new THREE.SphereGeometry(0.13, 12, 10),
+      new THREE.MeshStandardMaterial({ color: 0x7A4E2D, roughness: 0.88 })
+    );
+    beavBody.scale.set(1.15, 0.90, 0.95);
+    beaverG.add(beavBody);
+    var beavHead = new THREE.Mesh(
+      new THREE.SphereGeometry(0.088, 10, 10),
+      new THREE.MeshStandardMaterial({ color: 0x8D5C36, roughness: 0.86 })
+    );
+    beavHead.position.set(0.09, 0.08, 0.03);
+    beaverG.add(beavHead);
+    var beavTail = new THREE.Mesh(
+      new THREE.BoxGeometry(0.16, 0.025, 0.08),
+      new THREE.MeshStandardMaterial({ color: 0x2F2520, roughness: 0.82 })
+    );
+    beavTail.position.set(-0.16, -0.02, -0.02);
+    beaverG.add(beavTail);
+    beaverG.position.set(-0.04, 0.36, -0.18);
+    beaverG.rotation.y = 0.4;
+    beaverG.visible = false;
+    basketG.add(beaverG);
+    this.basketToys.toy_beaver = beaverG;
+
+    // Golden Tennis Ball (gleaming metallic gold with white seam ring)
+    var goldG = new THREE.Group();
+    var goldBall = new THREE.Mesh(
+      new THREE.SphereGeometry(0.145, 16, 14),
+      new THREE.MeshStandardMaterial({ color: 0xF5C83B, emissive: 0x5A3F05, emissiveIntensity: 0.45, roughness: 0.28, metalness: 0.72 })
+    );
+    goldG.add(goldBall);
+    var goldSeam = new THREE.Mesh(
+      new THREE.TorusGeometry(0.143, 0.012, 8, 22),
+      new THREE.MeshStandardMaterial({ color: 0xFFF7D6, roughness: 0.4 })
+    );
+    goldSeam.rotation.y = 0.6;
+    goldG.add(goldSeam);
+    goldG.position.set(0.02, 0.44, 0.04);
+    goldG.visible = false;
+    basketG.add(goldG);
+    this.basketToys.toy_goldball = goldG;
+
     this.scene.add(basketG);
   };
 
@@ -732,6 +814,102 @@
     capGroup.visible = false;
     this.charHead.add(capGroup);
     this.outfitMeshes.fit_cap = capGroup;
+
+    // 1. Orange Life Vest (conformed raincoat torso shell in bright safety orange + reflective silver strap)
+    var vestGroup = new THREE.Group();
+    var vestGeo = global.CharlotteMesh.createRaincoatGeometry(THREE);
+    vestGeo.deleteAttribute("color");
+    var vestMesh = new THREE.Mesh(
+      vestGeo,
+      new THREE.MeshStandardMaterial({ color: 0xF26419, roughness: 0.42, metalness: 0.04 })
+    );
+    vestMesh.castShadow = true;
+    vestGroup.add(vestMesh);
+    var vestStrap = new THREE.Mesh(
+      new THREE.TorusGeometry(0.188, 0.014, 8, 24),
+      new THREE.MeshStandardMaterial({ color: 0xE8F1F5, emissive: 0x4A5A64, emissiveIntensity: 0.35, roughness: 0.25, metalness: 0.45 })
+    );
+    vestStrap.position.set(0, 0.50, -0.05);
+    vestStrap.rotation.x = Math.PI / 2 + 0.16;
+    vestStrap.scale.set(0.95, 1.25, 1.0);
+    vestGroup.add(vestStrap);
+    vestGroup.visible = false;
+    this.charBody.add(vestGroup);
+    this.outfitMeshes.fit_lifevest = vestGroup;
+
+    // 2. Cozy Knit Beanie (forest-green ribbed dome + cuff + fluffy cream pom-pom on charHead)
+    var beanieGroup = new THREE.Group();
+    var beanieMat = new THREE.MeshStandardMaterial({ color: 0x265C3A, roughness: 0.92, metalness: 0.0 });
+    var beanieDome = new THREE.Mesh(new THREE.SphereGeometry(0.132, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.56), beanieMat);
+    beanieDome.scale.set(1.06, 0.92, 1.12);
+    beanieDome.position.set(0, 0.128, 0.005);
+    beanieGroup.add(beanieDome);
+    var beanieCuff = new THREE.Mesh(new THREE.TorusGeometry(0.126, 0.028, 10, 22), new THREE.MeshStandardMaterial({ color: 0x1E4B2F, roughness: 0.94 }));
+    beanieCuff.rotation.x = Math.PI / 2 + 0.08;
+    beanieCuff.scale.set(1.05, 1.12, 1.0);
+    beanieCuff.position.set(0, 0.132, 0.005);
+    beanieGroup.add(beanieCuff);
+    var pom = new THREE.Mesh(new THREE.SphereGeometry(0.044, 12, 10), new THREE.MeshStandardMaterial({ color: 0xF2EAD8, roughness: 0.95 }));
+    pom.position.set(0, 0.258, 0.022);
+    beanieGroup.add(pom);
+    beanieGroup.visible = false;
+    this.charHead.add(beanieGroup);
+    this.outfitMeshes.fit_beanie = beanieGroup;
+
+    // 3. Camo Fishing Vest (conformed torso shell with procedural olive/tan/brown camo texture)
+    var camoCanvas = document.createElement("canvas");
+    camoCanvas.width = 128;
+    camoCanvas.height = 128;
+    var cCtx = camoCanvas.getContext("2d");
+    cCtx.fillStyle = "#5D6B44";
+    cCtx.fillRect(0, 0, 128, 128);
+    var camoSpots = [
+      { c: "#3B462B", x: 18, y: 24, rx: 24, ry: 14 },
+      { c: "#3B462B", x: 88, y: 74, rx: 26, ry: 16 },
+      { c: "#8F825A", x: 64, y: 20, rx: 22, ry: 12 },
+      { c: "#8F825A", x: 26, y: 92, rx: 25, ry: 15 },
+      { c: "#4B3B28", x: 102, y: 28, rx: 18, ry: 14 },
+      { c: "#4B3B28", x: 54, y: 62, rx: 20, ry: 13 },
+      { c: "#788557", x: 14, y: 60, rx: 16, ry: 12 },
+      { c: "#788557", x: 96, y: 108, rx: 22, ry: 14 }
+    ];
+    for (var ci = 0; ci < camoSpots.length; ci++) {
+      var sp = camoSpots[ci];
+      cCtx.fillStyle = sp.c;
+      cCtx.beginPath();
+      cCtx.ellipse(sp.x, sp.y, sp.rx, sp.ry, 0.35, 0, Math.PI * 2);
+      cCtx.fill();
+    }
+    var camoTex = new THREE.CanvasTexture(camoCanvas);
+    camoTex.wrapS = THREE.RepeatWrapping;
+    camoTex.wrapT = THREE.RepeatWrapping;
+    camoTex.colorSpace = THREE.SRGBColorSpace;
+    var camoGeo = global.CharlotteMesh.createRaincoatGeometry(THREE);
+    camoGeo.deleteAttribute("color");
+    var camoMesh = new THREE.Mesh(
+      camoGeo,
+      new THREE.MeshStandardMaterial({ map: camoTex, roughness: 0.86, metalness: 0.02 })
+    );
+    camoMesh.castShadow = true;
+    camoMesh.visible = false;
+    this.charBody.add(camoMesh);
+    this.outfitMeshes.fit_camo = camoMesh;
+
+    // 4. Red Lake Hoodie (conformed thick pullover shell in cozy crimson + hood fold)
+    var hoodieGroup = new THREE.Group();
+    var hoodieGeo = global.CharlotteMesh.createSweaterGeometry(THREE);
+    hoodieGeo.deleteAttribute("color");
+    var hoodieMat = new THREE.MeshStandardMaterial({ color: 0xB82630, roughness: 0.88, metalness: 0.0 });
+    var hoodieMesh = new THREE.Mesh(hoodieGeo, hoodieMat);
+    hoodieMesh.castShadow = true;
+    hoodieGroup.add(hoodieMesh);
+    var hoodRim = new THREE.Mesh(new THREE.TorusGeometry(0.128, 0.028, 10, 20), new THREE.MeshStandardMaterial({ color: 0x991E26, roughness: 0.90 }));
+    hoodRim.position.set(0, 0.675, -0.055);
+    hoodRim.rotation.x = Math.PI / 2 + 0.32;
+    hoodieGroup.add(hoodRim);
+    hoodieGroup.visible = false;
+    this.charBody.add(hoodieGroup);
+    this.outfitMeshes.fit_hoodie = hoodieGroup;
   };
 
   Shack3DEngine.prototype._buildHearts = function () {

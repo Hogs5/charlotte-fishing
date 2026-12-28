@@ -31,6 +31,7 @@
 
   var hudCove = document.getElementById("hudCove");
   var hudBuff = document.getElementById("hudBuff");
+  var hudLure = document.getElementById("hudLure");
   var hudBanner = document.getElementById("hudBanner");
   var hudCastWrap = document.getElementById("hudCastWrap");
   var hudCastFill = document.getElementById("hudCastFill");
@@ -148,6 +149,15 @@
       hudBuff.textContent = "♥ BIG+" + bigPct + "%";
     } else {
       hudBuff.classList.add("hidden");
+    }
+    if (hudLure) {
+      var curLure = FishDB.getEquippedLure(save);
+      if (state.boat.anchored || (curLure && curLure.id !== "lure_worm")) {
+        hudLure.classList.remove("hidden");
+        hudLure.textContent = "LURE: " + (curLure ? (curLure.shortName || curLure.name) : "WORMS");
+      } else {
+        hudLure.classList.add("hidden");
+      }
     }
 
     // HUD phase panels
@@ -464,10 +474,11 @@
         bb.workTime += dt;
         if (bb.twitch > 0) bb.twitch = Math.max(0, bb.twitch - dt);
 
+        var biteSpd = FishDB.getLureBiteSpeed(save);
         if (state.input.primary) {
           bb.lureY += dt * 36;
           bb.lureX = 120 + Math.sin(state.time * 9) * 5;
-          bb.interest += dt * 0.55;
+          bb.interest += dt * 0.55 * biteSpd;
           if (Math.random() < dt * 3.5) {
             var lpW = lureWorldPos();
             scene3d.spawnRipple(lpW.x, lpW.z, 2.0, 0xCBD5D6, 0.9);
@@ -476,15 +487,15 @@
           bb.lureX = 120 + Math.sin(state.time * 2.5) * 3;
         }
 
-        // Underwater fish shadows; target fish (#2) stalks the lure!
+        // Underwater fish shadows; target fish (#2) stalks the lure (faster with high-biteSpeed lures)!
         for (var fi = 0; fi < bb.fish.length; fi++) {
           var f = bb.fish[fi];
           f.phase += dt * 4;
-          if (fi === 2 && (bb.interest > 0.35 || bb.workTime > 1.3)) {
+          if (fi === 2 && (bb.interest > 0.35 || bb.workTime > (1.3 / biteSpd))) {
             var dx = bb.lureX - f.x;
             var dy = bb.lureY - f.y;
             var d = Math.hypot(dx, dy) || 1;
-            var spd = 28 + bb.interest * 16;
+            var spd = (28 + bb.interest * 16) * biteSpd;
             f.x += (dx / d) * spd * dt;
             f.y += (dy / d) * spd * dt;
             f.alert = true;
@@ -613,10 +624,12 @@
     var cat = state.shackCat;
     var items = FishDB.SHOP[cat] || [];
     var ownedKey = cat === "tackle" ? "ownedTackle"
+      : cat === "lures" ? "ownedLures"
       : cat === "toys" ? "ownedToys"
       : cat === "outfits" ? "ownedOutfits"
       : "ownedDecor";
     var equipKey = cat === "tackle" ? "equippedRod"
+      : cat === "lures" ? "equippedLure"
       : cat === "toys" ? "equippedToy"
       : cat === "outfits" ? "equippedOutfit"
       : null;
