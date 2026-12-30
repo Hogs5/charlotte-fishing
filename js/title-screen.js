@@ -125,8 +125,15 @@
   var layout = null;
   var dog = { x: 48, dir: 1, pause: 0, walkMs: 0 };
   var heldKeys = {};
-  var pointerGuard = false;
-  var pointerGuardTimer = 0;
+  var START_GRACE_MS = 400;
+  var guardEnabled = false;
+  var graceUntil = 0;
+  var blockedPointers = {};
+  var blockedTouches = {};
+  var lastTouchPointer = null;
+  var blockedGesture = false;
+  var touchCompatBlocked = false;
+  var coarsePointer = global.matchMedia ? global.matchMedia("(pointer: coarse)") : null;
   var onStart = null;
   var app = document.getElementById("app");
 
@@ -330,10 +337,15 @@
     var phase = (t % 1600) / 1600;
     var promptBob = phase >= 0.25 && phase < 0.75 ? -1 : 0;
     var pulse = phase >= 0.35 && phase < 0.65;
-    var prompt = L.variant === "tap"
+    var landscapeTouch = !L.phone && !!(coarsePointer && coarsePointer.matches);
+    var useTap = L.variant === "tap" || landscapeTouch;
+    var prompt = useTap
       ? (pulse ? images.tapPulse : images.tap)
       : (pulse ? images.clickPulse : images.click);
-    ctx.drawImage(prompt, L.prompt[0], L.prompt[1] + promptBob);
+    // Center the touch plaque under the landscape logo, keeping native pixels.
+    var promptX = landscapeTouch ? 72 : L.prompt[0];
+    var promptY = landscapeTouch ? 46 : L.prompt[1];
+    ctx.drawImage(prompt, promptX, promptY + promptBob);
 
     out.imageSmoothingEnabled = false;
     out.drawImage(native, 0, 0, canvas.width, canvas.height);
@@ -362,6 +374,11 @@
   function finish(userInitiated) {
     if (!active) return;
     active = false;
+    if (userInitiated) {
+      guardEnabled = true;
+      graceUntil = performance.now() + START_GRACE_MS;
+      blockedGesture = true;
+    }
     if (raf) global.cancelAnimationFrame(raf);
     raf = 0;
     clearTimeout(loadTimer);
@@ -409,54 +426,116 @@
     }
   }
 
+  function unlockAudio() {
+    if (global.AudioSFX) global.AudioSFX.unlock();
+  }
+
   function onPointer(e) {
+    var type = e.type;
+    var i;
     if (active) {
       e.stopImmediatePropagation();
-      if (e.type === "pointerdown") {
-        if (e.button !== undefined && e.button !== 0) {
-          consume(e);
-          return;
+      if (type === "pointerdown") {
+        consume(e);
+        if (e.button !== undefined && e.button !== 0) return;
+        blockedPointers[e.pointerId] = true;
+        if (e.pointerType === "touch") {
+          lastTouchPointer = { blocked: true, time: e.timeStamp };
+          touchCompatBlocked = true;
+        }
+        finish(true);
+      } else if (type === "touchstart") {
+        for (i = 0; i < e.changedTouches.length; i++) {
+          blockedTouches[e.changedTouches[i].identifier] = true;
         }
         consume(e);
-        pointerGuard = true;
-        clearTimeout(pointerGuardTimer);
-        // The guard lasts until the starting gesture ends, even if held longer.
-        finish(true);
-      } else if (e.type === "contextmenu") {
-        consume(e);
-      } else if (e.type === "click" || e.type === "dblclick" || e.type === "auxclick") {
+      } else if (type === "contextmenu" || type === "click" || type === "dblclick" || type === "auxclick") {
         consume(e);
       }
       return;
     }
-    if (pointerGuard) {
-      if (e.type === "touchend" || e.type === "pointerup") {
-        if (global.AudioSFX) global.AudioSFX.unlock();
+    if (!guardEnabled) return;
+
+    // Use when the input occurred: the first game frames can delay processing
+    // of a quick second tap until after the grace period has elapsed.
+    var eventTime = typeof e.timeStamp === "number" && e.timeStamp > 0 ? e.timeStamp : performance.now();
+    var grace = Math.min(eventTime, performance.now()) < graceUntil;
+    var block = false;
+
+    if (type === "pointerdown") {
+      block = grace;
+      if (block) blockedPointers[e.pointerId] = true;
+      else delete blockedPointers[e.pointerId];
+      blockedGesture = block;
+      if (e.pointerType === "touch") {
+        lastTouchPointer = { blocked: block, time: e.timeStamp };
+        if (e.isPrimary) touchCompatBlocked = block;
+      } else {
+        touchCompatBlocked = false;
       }
-      if (e.type === "pointerup" || e.type === "pointercancel" || e.type === "touchend") {
-        clearTimeout(pointerGuardTimer);
-        pointerGuardTimer = setTimeout(function () { pointerGuard = false; }, 600);
-      }
-      if (e.type === "pointerdown") {
-        // Next independent interaction belongs to the game.
-        if (e.isPrimary || e.pointerType === "mouse") {
-          pointerGuard = false;
-          clearTimeout(pointerGuardTimer);
-          return;
+    } else if (type === "pointermove") {
+      if (blockedPointers[e.pointerId] && e.buttons !== 0) consume(e);
+      return;
+    } else if (type === "pointerup" || type === "pointercancel") {
+      block = !!blockedPointers[e.pointerId];
+      delete blockedPointers[e.pointerId];
+      blockedGesture = block || grace;
+      block = blockedGesture;
+      if (block) unlockAudio();
+    } else if (type === "touchstart") {
+      for (i = 0; i < e.changedTouches.length; i++) {
+        var tid = e.changedTouches[i].identifier;
+        var corresponding = lastTouchPointer && e.timeStamp === lastTouchPointer.time;
+        var touchBlocked = grace || !!(corresponding && lastTouchPointer.blocked);
+        if (touchBlocked) {
+          blockedTouches[tid] = true;
+          block = true;
+        } else {
+          delete blockedTouches[tid];
         }
       }
-      consume(e);
-      if (e.type === "click") {
-        pointerGuard = false;
-        clearTimeout(pointerGuardTimer);
+      if (e.touches && e.touches.length === e.changedTouches.length) touchCompatBlocked = block;
+      blockedGesture = block;
+    } else if (type === "touchmove") {
+      for (i = 0; e.changedTouches && i < e.changedTouches.length; i++) {
+        if (blockedTouches[e.changedTouches[i].identifier]) block = true;
       }
+      if (grace) block = true;
+    } else if (type === "touchend" || type === "touchcancel") {
+      for (i = 0; e.changedTouches && i < e.changedTouches.length; i++) {
+        var endId = e.changedTouches[i].identifier;
+        if (blockedTouches[endId]) {
+          block = true;
+          touchCompatBlocked = true;
+          delete blockedTouches[endId];
+        }
+      }
+      block = block || grace;
+      blockedGesture = block;
+      if (block) unlockAudio();
+    } else if (type === "mousedown") {
+      if (touchCompatBlocked) block = true;
+      else if (grace) block = true;
+      else block = Object.keys(blockedPointers).some(function (id) { return id === "1" && blockedPointers[id]; });
+      blockedGesture = block;
+    } else if (type === "mouseup") {
+      block = grace || blockedGesture || touchCompatBlocked;
+    } else if (type === "click" || type === "auxclick" || type === "dblclick") {
+      // Keyboard-generated clicks have detail 0 and are handled by the key guard.
+      var keyboardClick = e.detail === 0 && e.pointerType !== "mouse" && e.pointerType !== "touch" && e.pointerType !== "pen";
+      block = grace || (!keyboardClick && (blockedGesture || touchCompatBlocked));
+      if (type !== "dblclick") touchCompatBlocked = false;
+    } else if (type === "contextmenu") {
+      block = grace || blockedGesture || touchCompatBlocked || Object.keys(blockedPointers).length > 0;
     }
+
+    if (block) consume(e);
   }
 
   global.addEventListener("keydown", onKey, true);
   global.addEventListener("keyup", onKey, true);
-  ["pointerdown", "pointerup", "pointercancel", "mousedown", "mouseup",
-   "click", "dblclick", "auxclick", "touchstart", "touchend", "contextmenu"].forEach(function (type) {
+  ["pointerdown", "pointermove", "pointerup", "pointercancel", "mousedown", "mouseup",
+   "click", "dblclick", "auxclick", "touchstart", "touchmove", "touchend", "touchcancel", "contextmenu"].forEach(function (type) {
     global.addEventListener(type, onPointer, { capture: true, passive: false });
   });
 
