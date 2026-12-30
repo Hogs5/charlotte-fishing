@@ -3,9 +3,7 @@
    Matches js/boat2d-pixel.js (Kingdom Two Crowns / Dave the Diver inspired)
    - Virtual pixel buffer: 288x162 (16:9), integer-scaled 2x to 576x324
    - Crisp nearest-neighbor pixels (zero blur, zero AI-generated assets)
-   - Hand-sculpted 112x98 Charlotte sprite (~56% cabin height) with selective
-     colored outlines ("sel-out"), 4-5 tone hue-shifted ramps, and silhouette-
-     fitted outfits
+   - 112x98 Charlotte animation frames and transparent outfit overlays by Artsy
    - Deep cozy lakeside cabin with perspective side walls, ceiling beams,
      perspective floor planks, horizontal window water reflections, rounded
      wicker toy basket, recognizable toys, folded shelf clothes, mounted
@@ -24,136 +22,6 @@
     [ 3, 11,  1,  9],
     [15,  7, 13,  5]
   ];
-
-  // =========================================================================
-  // CHARLOTTE PIXEL-ART PALETTE (4-5 tone hue-shifted ramps + sel-out)
-  // =========================================================================
-  var DOG_W = 112;
-  var DOG_H = 98;
-
-  var DOG_PAL = {
-    // Selective colored outlines ("sel-out")
-    out_umber: [56, 30, 16],
-    out_taupe: [88, 68, 52],
-    out_char:  [24, 22, 30],
-    out_pink:  [124, 18, 72],
-    out_gold:  [102, 72, 14],
-    out_red:   [96, 22, 36],
-    out_yell:  [118, 82, 16],
-    out_orng:  [116, 38, 10],
-    out_grn:   [20, 48, 28],
-    out_navy:  [18, 26, 52],
-    out_camo:  [38, 44, 26],
-
-    // Golden-tan fur (5-tone warm ramp)
-    tan_0: [120, 70, 28],
-    tan_1: [166, 104, 44],
-    tan_2: [212, 148, 72],
-    tan_3: [238, 184, 98],
-    tan_4: [250, 218, 140],
-
-    // Dark charcoal muzzle (4-tone cool ramp)
-    muz_0: [24, 22, 30],
-    muz_1: [44, 42, 52],
-    muz_2: [70, 68, 82],
-    muz_3: [108, 106, 122],
-
-    // Black-and-sable saddle (4-tone ramp)
-    sad_0: [24, 22, 30],
-    sad_1: [40, 38, 46],
-    sad_2: [74, 58, 46],
-    sad_3: [122, 86, 54],
-
-    // Fluffy cream chest, legs & tail underside (4-tone warm-taupe ramp)
-    crm_0: [172, 152, 128],
-    crm_1: [208, 186, 152],
-    crm_2: [236, 220, 188],
-    crm_3: [250, 242, 224],
-
-    // Warm amber-brown eye + catchlight
-    eye_0: [22, 16, 20],
-    eye_1: [148, 86, 34],
-    eye_2: [255, 250, 236],
-
-    // Glowing pink collar, gold tag & tongue
-    pnk_0: [158, 26, 94],
-    pnk_1: [218, 48, 134],
-    pnk_2: [255, 92, 174],
-    pnk_3: [255, 178, 220],
-    tag_0: [176, 126, 30],
-    tag_1: [244, 202, 86],
-    tag_2: [255, 244, 182],
-    tng_0: [188, 58, 102],
-    tng_1: [244, 114, 154],
-    tng_2: [255, 172, 198],
-
-    // Outfit palettes (3-4 tone shaded ramps)
-    // Raincoat (sunny yellow slicker)
-    rn_0: [168, 120, 26],
-    rn_1: [216, 168, 44],
-    rn_2: [246, 206, 74],
-    rn_3: [255, 236, 142],
-
-    // Life vest (high-vis orange + charcoal webbing + reflective silver)
-    lv_0: [164, 52, 14],
-    lv_1: [224, 84, 24],
-    lv_2: [255, 124, 42],
-    lv_3: [255, 176, 92],
-    str_0: [30, 32, 42],
-    str_1: [62, 66, 80],
-    ref_0: [184, 198, 214],
-    ref_1: [238, 246, 255],
-
-    // Cream cable-knit sweater
-    sw_0: [160, 138, 108],
-    sw_1: [204, 184, 152],
-    sw_2: [234, 220, 194],
-    sw_3: [252, 245, 230],
-
-    // Camo fishing vest
-    cm_0: [52, 62, 36],
-    cm_1: [82, 96, 56],
-    cm_2: [118, 128, 76],
-    cm_3: [154, 138, 96],
-
-    // Red lake hoodie
-    hd_0: [122, 24, 34],
-    hd_1: [176, 36, 48],
-    hd_2: [214, 58, 66],
-    hd_3: [242, 108, 108],
-
-    // Plaid bandana (crimson + navy + warm gold thread)
-    pl_0: [126, 24, 34],
-    pl_1: [192, 42, 52],
-    pl_2: [32, 44, 78],
-    pl_3: [238, 198, 118],
-
-    // Forest knit beanie
-    bn_0: [28, 66, 42],
-    bn_1: [44, 102, 64],
-    bn_2: [68, 140, 88],
-    bn_3: [110, 176, 122],
-
-    // Captain's cap
-    cp_0: [24, 34, 62],
-    cp_1: [46, 62, 102],
-    cp_2: [210, 216, 226],
-    cp_3: [246, 248, 252]
-  };
-
-  function pickSelOut(k) {
-    if (k.indexOf("tan_") === 0) return "out_umber";
-    if (k.indexOf("crm_") === 0 || k.indexOf("sw_") === 0) return "out_taupe";
-    if (k.indexOf("pnk_") === 0) return "out_pink";
-    if (k.indexOf("tag_") === 0) return "out_gold";
-    if (k.indexOf("tng_") === 0 || k.indexOf("hd_") === 0 || k.indexOf("pl_") === 0) return "out_red";
-    if (k.indexOf("rn_") === 0) return "out_yell";
-    if (k.indexOf("lv_") === 0) return "out_orng";
-    if (k.indexOf("bn_") === 0) return "out_grn";
-    if (k.indexOf("cm_") === 0) return "out_camo";
-    if (k.indexOf("cp_") === 0) return "out_navy";
-    return "out_char";
-  }
 
   // =========================================================================
   // LOW-LEVEL PIXEL HELPERS
@@ -175,603 +43,80 @@
     ctx.fillRect(x | 0, y | 0, w, h);
   }
 
-  // Grid primitives for Charlotte sprite generator
-  function makeGrid() {
-    var g = new Array(DOG_H);
-    for (var y = 0; y < DOG_H; y++) g[y] = new Array(DOG_W);
-    return g;
+  // =========================================================================
+  // CHARLOTTE ASSETS — Artsy cabin-charlotte v1-final, used without alteration
+  // =========================================================================
+  var DOG_W = 112;
+  var DOG_H = 98;
+  var CHARLOTTE_ASSET_VERSION = "0fffc9bf10";
+  var charlotteScript = document.currentScript;
+  var charlotteBase = charlotteScript && charlotteScript.src
+    ? new URL("../assets/cabin-charlotte/", charlotteScript.src).href
+    : "assets/cabin-charlotte/";
+
+  var CHARLOTTE_FRAMES = {
+    "idle-0": "frames/charlotte-idle-0.png",
+    "idle-1": "frames/charlotte-idle-1.png",
+    "idle-2": "frames/charlotte-idle-2.png",
+    "idle-blink": "frames/charlotte-idle-blink.png",
+    "petted-0": "frames/charlotte-petted-0.png",
+    "petted-1": "frames/charlotte-petted-1.png",
+    "petted-2": "frames/charlotte-petted-2.png"
+  };
+  var CHARLOTTE_OUTFITS = {
+    "fit_rain": "outfits/outfit-fit_rain.png",
+    "fit_lifevest": "outfits/outfit-fit_lifevest.png",
+    "fit_sweater": "outfits/outfit-fit_sweater.png",
+    "fit_camo": "outfits/outfit-fit_camo.png",
+    "fit_hoodie": "outfits/outfit-fit_hoodie.png",
+    "fit_collar": "outfits/outfit-fit_collar.png",
+    "fit_plaid": "outfits/outfit-fit_plaid.png",
+    "fit_beanie": "outfits/outfit-fit_beanie.png",
+    "fit_cap": "outfits/outfit-fit_cap.png"
+  };
+  var CHARLOTTE_IDLE = [["idle-0",420],["idle-1",360],["idle-0",420],["idle-2",360]];
+  var CHARLOTTE_PETTED = [["petted-0",140],["petted-1",120],["petted-0",140],["petted-2",120]];
+
+  function hasOwn(obj, key) { return Object.prototype.hasOwnProperty.call(obj, key); }
+
+  var charlotteImages = { frames: {}, outfits: {} };
+  function normalizeOutfit(outfitId) {
+    return typeof outfitId === "string" && hasOwn(CHARLOTTE_OUTFITS, outfitId) ? outfitId : "fit_collar";
   }
-  function gPx(g, x, y, c) {
-    var xi = Math.round(x), yi = Math.round(y);
-    if (xi >= 0 && xi < DOG_W && yi >= 0 && yi < DOG_H) g[yi][xi] = c;
-  }
-  function gEllipse(g, cx, cy, rx, ry, c) {
-    var x0 = Math.max(0, Math.floor(cx - rx - 1));
-    var x1 = Math.min(DOG_W - 1, Math.ceil(cx + rx + 1));
-    var y0 = Math.max(0, Math.floor(cy - ry - 1));
-    var y1 = Math.min(DOG_H - 1, Math.ceil(cy + ry + 1));
-    var rx2 = Math.max(0.5, rx), ry2 = Math.max(0.5, ry);
-    for (var y = y0; y <= y1; y++) {
-      var dy = (y - cy) / ry2;
-      var dy2 = dy * dy;
-      if (dy2 > 1.0) continue;
-      for (var x = x0; x <= x1; x++) {
-        var dx = (x - cx) / rx2;
-        if (dx * dx + dy2 <= 1.0) g[y][x] = c;
-      }
-    }
-  }
-  function gThickLine(g, x0, y0, x1, y1, r0, r1, c) {
-    var dist = Math.hypot(x1 - x0, y1 - y0);
-    var steps = Math.max(1, Math.floor(dist * 2.5));
-    for (var i = 0; i <= steps; i++) {
-      var t = i / steps;
-      var x = x0 + (x1 - x0) * t;
-      var y = y0 + (y1 - y0) * t;
-      var r = r0 + (r1 - r0) * t;
-      gEllipse(g, x, y, r, r, c);
-    }
-  }
-  function bezier(p0, p1, p2, p3, t) {
-    var u = 1.0 - t;
-    var u2 = u * u, u3 = u2 * u;
-    var t2 = t * t, t3 = t2 * t;
-    return [
-      u3 * p0[0] + 3 * u2 * t * p1[0] + 3 * u * t2 * p2[0] + t3 * p3[0],
-      u3 * p0[1] + 3 * u2 * t * p1[1] + 3 * u * t2 * p2[1] + t3 * p3[1]
+
+  // Load relative to this script so the game also works below /charlotte-fishing/.
+  function loadCharlotteAssets() {
+    var groups = [
+      { type: "frames", files: CHARLOTTE_FRAMES },
+      { type: "outfits", files: CHARLOTTE_OUTFITS }
     ];
+    groups.forEach(function (group) {
+      Object.keys(group.files).forEach(function (id) {
+        var img = new Image();
+        var entry = { image: img, loaded: false };
+        charlotteImages[group.type][id] = entry;
+        // The shack render loop picks up newly loaded images on its next frame.
+        img.onload = function () {
+          entry.loaded = true;
+        };
+        img.onerror = function () {
+          console.error("Could not load Charlotte image: " + img.src);
+        };
+        img.src = charlotteBase + group.files[id] + "?v=" + CHARLOTTE_ASSET_VERSION;
+      });
+    });
   }
-  function applySelOut(g) {
-    var pts = [];
-    var dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
-    for (var y = 0; y < DOG_H; y++) {
-      for (var x = 0; x < DOG_W; x++) {
-        if (g[y][x]) continue;
-        for (var d = 0; d < 4; d++) {
-          var nx = x + dirs[d][0], ny = y + dirs[d][1];
-          if (nx >= 0 && nx < DOG_W && ny >= 0 && ny < DOG_H && g[ny][nx]) {
-            pts.push([x, y, pickSelOut(g[ny][nx])]);
-            break;
-          }
-        }
-      }
+  loadCharlotteAssets();
+
+  function animationAt(sequence, elapsedMs) {
+    var total = 0, i;
+    for (i = 0; i < sequence.length; i++) total += sequence[i][1];
+    var t = ((elapsedMs % total) + total) % total;
+    for (i = 0; i < sequence.length; i++) {
+      if (t < sequence[i][1]) return { frame: sequence[i][0], remainingMs: sequence[i][1] - t };
+      t -= sequence[i][1];
     }
-    for (var i = 0; i < pts.length; i++) g[pts[i][1]][pts[i][0]] = pts[i][2];
-  }
-
-  // =========================================================================
-  // CHARLOTTE SPRITE GENERATOR (112x98, silhouette-fitted outfits)
-  // =========================================================================
-  function drawTail(g, wag) {
-    var p0 = [35, 73];
-    var p1 = [19 + wag * 0.4, 75];
-    var p2 = [11 + wag * 1.1, 57];
-    var p3 = [19 + wag * 1.6, 38 + wag * 0.3];
-    var steps = 32;
-    var i, t, pt, r;
-
-    // 1. Thick, lush, bushy cream plume underside & outer bulk
-    for (i = 0; i <= steps; i++) {
-      t = i / steps;
-      pt = bezier(p0, p1, p2, p3, t);
-      r = 7.4 * (1.0 - 0.38 * t) + 2.4 * Math.sin(t * Math.PI);
-      gEllipse(g, pt[0] - 1.5, pt[1] + 1.8, r, r * 0.92, t < 0.22 ? "crm_1" : "crm_2");
-    }
-    for (i = 0; i <= steps; i++) {
-      t = i / steps;
-      pt = bezier(p0, p1, p2, p3, t);
-      r = 5.6 * (1.0 - 0.40 * t) + 1.8 * Math.sin(t * Math.PI);
-      gEllipse(g, pt[0] - 2.6, pt[1] + 2.5, r, r * 0.85, "crm_3");
-    }
-    // Feathery hanging fur wisps along the outer/lower sweep of the plume
-    var tufts = [0.20, 0.34, 0.48, 0.62, 0.76, 0.88];
-    for (i = 0; i < tufts.length; i++) {
-      pt = bezier(p0, p1, p2, p3, tufts[i]);
-      gThickLine(g, pt[0] - 3.5, pt[1] + 3.0, pt[0] - 7.0, pt[1] + 6.0, 2.0, 0.7, "crm_2");
-      gPx(g, pt[0] - 6.5, pt[1] + 5.8, "crm_3");
-    }
-
-    // 2. Broad, rich mottled dark-sable top ridge along the upper curve
-    for (i = 0; i <= steps - 4; i++) {
-      t = i / steps;
-      pt = bezier(p0, p1, p2, p3, t);
-      r = 4.8 * (1.0 - 0.45 * t) + 1.2 * Math.sin(t * Math.PI);
-      var col = t < 0.38 ? "sad_1" : (t < 0.68 ? "sad_2" : "sad_3");
-      gEllipse(g, pt[0] + 1.9, pt[1] - 1.4, r, r * 0.86, col);
-    }
-    for (i = 0; i < Math.floor(steps * 0.56); i++) {
-      t = i / steps;
-      pt = bezier(p0, p1, p2, p3, t);
-      r = 2.8 * (1.0 - 0.40 * t) + 0.5 * Math.sin(t * Math.PI);
-      gEllipse(g, pt[0] + 2.5, pt[1] - 1.8, r, r * 0.78, "sad_0");
-    }
-    // Soft organic fur tufts blending dark top into bushy cream plume
-    for (i = 1; i < steps - 3; i += 2) {
-      t = i / steps;
-      pt = bezier(p0, p1, p2, p3, t);
-      gEllipse(g, pt[0] - 0.2 + (i % 3) * 0.5, pt[1] + 0.6, 2.3, 1.5, (i % 4 === 0) ? "crm_1" : ((i % 4 === 2) ? "sad_3" : "tan_2"));
-    }
-    // Bushy feathered cream & sable tip
-    var tip = bezier(p0, p1, p2, p3, 1.0);
-    gEllipse(g, tip[0], tip[1], 3.4, 2.8, "crm_2");
-    gThickLine(g, tip[0], tip[1], tip[0] + 3.2, tip[1] - 3.6, 2.2, 0.8, "crm_3");
-    gPx(g, tip[0] + 1.5, tip[1] - 1.8, "sad_2");
-  }
-
-  // Paint a tailored, body-hugging dog garment directly onto Charlotte's torso.
-  // Follows her actual ribcage & back silhouette WITHOUT inflating outward,
-  // leaves a clean armhole for her near front leg, leaves her fluffy chest ruff
-  // peeking out at the neck, and tapers over her tucked haunch.
-  function paintFittedTorsoOutfit(g, outfitId, torsoMask) {
-    var x, y;
-    var hemYAt = function (pxX) {
-      var t = Math.max(0, Math.min(1, (pxX - 31) / 36));
-      if (outfitId === "fit_lifevest") {
-        return 64.5 + Math.sin(t * Math.PI) * 3.0 - (1 - t) * 4.5;
-      }
-      if (outfitId === "fit_camo") {
-        return 66.0 + Math.sin(t * Math.PI) * 3.2 - (1 - t) * 4.0;
-      }
-      return 68.5 + Math.sin(t * Math.PI) * 3.0 - (1 - t) * 3.5;
-    };
-    var topYAt = function (pxX) {
-      if (pxX > 62) return 46.5 + (pxX - 62) * 0.65;
-      if (pxX > 50) return 43.0 + (pxX - 50) * 0.28;
-      return 41.5;
-    };
-    var maxXAt = function (pxY) {
-      if (outfitId === "fit_camo") {
-        return 64 + Math.max(0, (pxY - 50) * 0.22);
-      }
-      if (outfitId === "fit_lifevest") {
-        return 66 + Math.max(0, (pxY - 48) * 0.12);
-      }
-      return 67.5 - Math.max(0, (48 - pxY) * 0.35);
-    };
-    var inArmhole = function (pxX, pxY) {
-      var dx = (pxX - 59.5) / 5.2;
-      var dy = (pxY - 63.5) / 6.8;
-      return (dx * dx + dy * dy) < 1.0 && pxY >= 57;
-    };
-
-    var cloth = new Array(DOG_H);
-    for (y = 0; y < DOG_H; y++) cloth[y] = new Array(DOG_W);
-
-    for (y = 41; y <= 73; y++) {
-      for (x = 28; x <= 69; x++) {
-        if (!torsoMask[y][x]) continue;
-        var hy = hemYAt(x);
-        var ty = topYAt(x);
-        var mx = maxXAt(y);
-        if (y < ty || y > hy || x > mx) continue;
-        if (inArmhole(x, y)) continue;
-        cloth[y][x] = true;
-      }
-    }
-
-    for (y = 41; y <= 73; y++) {
-      for (x = 28; x <= 69; x++) {
-        if (!cloth[y][x]) continue;
-        var hy = hemYAt(x);
-        var ty = topYAt(x);
-        var relY = (y - ty) / Math.max(1, hy - ty);
-        var isHem = (hy - y) <= 1.8 || !cloth[y + 1] || !cloth[y + 1][x];
-        var isTopEdge = !cloth[y - 1] || !cloth[y - 1][x];
-        var isFrontEdge = !cloth[y][x + 1];
-        var light = 1.0 - relY * 0.72 + (x - 46) * 0.011;
-
-        if (outfitId === "fit_rain") {
-          var rc = light > 0.76 ? "rn_3" : (light > 0.44 ? "rn_2" : (light > 0.22 ? "rn_1" : "rn_0"));
-          if (isHem || isFrontEdge) rc = "rn_0";
-          else if (isTopEdge) rc = "rn_3";
-          if (Math.abs((y - 53) - (x - 44) * 0.45) < 0.9 && x > 36 && x < 55) rc = "rn_1";
-          if (x >= 53 && x <= 54 && y >= 47 && y <= hy - 2) {
-            rc = ((y % 4) === 0) ? "rn_0" : "rn_1";
-          }
-          g[y][x] = rc;
-        } else if (outfitId === "fit_lifevest") {
-          var vc = light > 0.76 ? "lv_3" : (light > 0.42 ? "lv_2" : (light > 0.20 ? "lv_1" : "lv_0"));
-          if (isHem || isFrontEdge) vc = "lv_0";
-          var onStrap1 = (y >= 52 && y <= 54 && x >= 35 && x <= 66);
-          var onStrap2 = (y >= 59 && y <= 61 && x >= 35 && x <= 65);
-          var onShoulder = (x >= 51 && x <= 53 && y >= 44 && y <= 53);
-          var onReflect = (y >= 48 && y <= 50 && x >= 40 && x <= 48);
-          if (onStrap1 || onStrap2 || onShoulder) {
-            vc = (y === 52 || y === 59) ? "str_1" : "str_0";
-            if (x >= 51 && x <= 54 && (onStrap1 || onStrap2)) {
-              vc = (x === 52 || x === 53) ? "ref_0" : "str_0";
-            }
-          } else if (onReflect) {
-            vc = (y === 48) ? "ref_1" : "ref_0";
-          }
-          g[y][x] = vc;
-        } else if (outfitId === "fit_sweater") {
-          var sc = light > 0.76 ? "sw_3" : (light > 0.42 ? "sw_2" : (light > 0.20 ? "sw_1" : "sw_0"));
-          var rib = ((x + Math.floor(y * 0.2)) % 4);
-          if (rib === 0) sc = (light > 0.45) ? "sw_1" : "sw_0";
-          else if (rib === 2 && ((y % 4) < 2)) sc = "sw_3";
-          if (isHem || isFrontEdge) sc = (x % 2 === 0) ? "sw_0" : "sw_1";
-          g[y][x] = sc;
-        } else if (outfitId === "fit_camo") {
-          var h1 = Math.sin(x * 0.29 + y * 0.21) + Math.cos(x * 0.17 - y * 0.31);
-          var cc = h1 > 0.65 ? "cm_3" : (h1 > 0.05 ? "cm_2" : (h1 > -0.65 ? "cm_1" : "cm_0"));
-          if (light < 0.26 && cc === "cm_2") cc = "cm_1";
-          if (isHem || isFrontEdge) cc = "cm_0";
-          if (x >= 42 && x <= 50 && y >= 55 && y <= 61) {
-            if (y === 55 || y === 61 || x === 42 || x === 50) cc = "cm_0";
-            else if (y === 57) cc = "cm_0";
-            else if (x === 46 && y === 56) cc = "tag_1";
-            else cc = "cm_1";
-          }
-          g[y][x] = cc;
-        } else if (outfitId === "fit_hoodie") {
-          var hc = light > 0.76 ? "hd_3" : (light > 0.44 ? "hd_2" : (light > 0.20 ? "hd_1" : "hd_0"));
-          if (Math.abs((y - 54) - (x - 43) * 0.4) < 0.9 && x > 36 && x < 54) hc = "hd_1";
-          if (x >= 44 && x <= 53 && y >= 59 && y <= 65) {
-            if (x === 44 || y === 59) hc = "hd_0";
-          }
-          if (isHem || isFrontEdge) hc = (x % 2 === 0) ? "hd_0" : "hd_1";
-          g[y][x] = hc;
-        }
-      }
-    }
-
-    if (outfitId === "fit_rain") {
-      gThickLine(g, 48, 44, 59, 43, 2.6, 2.0, "rn_2");
-      gThickLine(g, 49, 43, 58, 42, 1.4, 1.1, "rn_3");
-    } else if (outfitId === "fit_lifevest") {
-      gThickLine(g, 43, 45, 51, 43, 1.2, 1.2, "str_0");
-      gPx(g, 47, 43, "str_1");
-    } else if (outfitId === "fit_sweater") {
-      for (var i = 0; i <= 14; i++) {
-        var t = i / 14;
-        var nx = 51 + t * 18;
-        var ny = 40.5 + Math.sin(t * Math.PI) * 3.6;
-        gEllipse(g, nx, ny, 2.4, 2.1, (i % 2 === 0) ? "sw_2" : "sw_1");
-        gPx(g, nx, ny - 1.4, "sw_3");
-      }
-    } else if (outfitId === "fit_hoodie") {
-      gEllipse(g, 48, 43, 6.2, 4.4, "hd_1");
-      gEllipse(g, 48, 41.8, 4.8, 3.0, "hd_2");
-      gEllipse(g, 47, 40.6, 2.8, 1.5, "hd_3");
-      gThickLine(g, 45, 45, 53, 46, 1.2, 1.1, "hd_0");
-      gThickLine(g, 64, 45, 65, 55, 0.85, 0.75, "crm_3");
-      gThickLine(g, 68, 45, 69, 54, 0.85, 0.75, "crm_3");
-      gPx(g, 65, 56, "crm_1");
-      gPx(g, 69, 55, "crm_1");
-    }
-  }
-
-  function buildCharlotteGrid(outfitId, happy, blink, wag) {
-    var g = makeGrid();
-    var i, ty, tx;
-
-    // 1. Thick, Bushy Two-Tone Plume Tail
-    drawTail(g, wag);
-
-    // 2. Seated Torso & Golden-Tan Base
-    gEllipse(g, 46, 67, 17.0, 15.2, "tan_1");
-    gEllipse(g, 47, 65, 15.4, 13.8, "tan_2");
-    gThickLine(g, 40, 56, 58, 45, 10.4, 9.6, "tan_2");
-    gThickLine(g, 44, 54, 60, 44, 7.8, 7.8, "tan_3");
-
-    // Capture torso silhouette mask strictly on the body core for tailored outfits
-    var torsoMask = new Array(DOG_H);
-    for (ty = 0; ty < DOG_H; ty++) {
-      torsoMask[ty] = new Array(DOG_W);
-      for (tx = 0; tx < DOG_W; tx++) {
-        if (tx >= 29 && tx <= 70 && ty >= 40 && ty <= 76 && g[ty][tx]) {
-          torsoMask[ty][tx] = true;
-        }
-      }
-    }
-
-    // 2b. Mottled Black-and-Sable Back (textured fur tufts — NOT a solid black patch!)
-    gThickLine(g, 37, 60, 55, 46, 10.2, 7.6, "sad_3");
-    gThickLine(g, 37, 58, 54, 46, 8.2, 6.0, "sad_2");
-    for (ty = 42; ty <= 69; ty++) {
-      for (tx = 31; tx <= 60; tx++) {
-        if (!torsoMask[ty][tx]) continue;
-        var spineY = 58 - (tx - 35) * 0.68;
-        var dy = ty - spineY;
-        if (dy < -5 || dy > 15) continue;
-        var fx = tx * 0.7 + ty * 0.35;
-        var fy = ty * 0.85 - tx * 0.25;
-        var n = Math.sin(fx * 1.35 + fy * 0.9) * Math.cos(fx * 0.7 - fy * 1.25)
-              + 0.45 * Math.sin(tx * 2.1 - ty * 1.7);
-        var core = 1.0 - Math.max(0, dy) / 14.0;
-        var score = core + n * 0.42;
-        if (score > 0.96) gPx(g, tx, ty, "sad_0");
-        else if (score > 0.66) gPx(g, tx, ty, "sad_1");
-        else if (score > 0.38) gPx(g, tx, ty, "sad_2");
-        else if (score > 0.16 && dy > 2) gPx(g, tx, ty, (n > 0 ? "sad_3" : "tan_1"));
-        else if (score > 0.02 && dy > 4) gPx(g, tx, ty, "tan_2");
-      }
-    }
-
-    // Defined tucked golden-tan hind thigh + hock + hind paw
-    gEllipse(g, 41, 74, 11.4, 8.2, "tan_1");
-    gEllipse(g, 42, 72, 9.4, 6.8, "tan_2");
-    gEllipse(g, 44, 70, 6.0, 4.2, "tan_3");
-    gThickLine(g, 35, 70, 44, 77, 1.2, 1.2, "tan_0");
-    gThickLine(g, 39, 81, 49, 83, 3.6, 3.1, "tan_2");
-    gEllipse(g, 51, 83.5, 4.6, 2.9, "tan_3");
-    gEllipse(g, 52, 82.8, 3.4, 2.0, "crm_2");
-    gPx(g, 53, 84.5, "out_umber");
-
-    // 3. Thicker Plush Neck & Fluffy Cream-and-Golden Chest Ruff
-    gThickLine(g, 56, 46, 61, 32, 12.4, 10.6, "tan_2");
-    gThickLine(g, 55, 44, 60, 31, 8.8, 8.2, "tan_3");
-    // Soft feathered sable wisps blending back of neck into saddle
-    gThickLine(g, 49, 46, 53, 40, 2.2, 1.4, "tan_1");
-    gPx(g, 50, 44, "sad_3");
-    gPx(g, 49, 45, "sad_2");
-    gPx(g, 51, 43, "sad_3");
-
-    // Broad, fluffy cream chest ruff
-    gEllipse(g, 65, 54, 11.8, 13.8, "crm_1");
-    gEllipse(g, 67, 52, 9.8, 11.6, "crm_2");
-    gEllipse(g, 69, 50, 6.2, 8.4, "crm_3");
-    gEllipse(g, 61, 61, 5.5, 5.0, "tan_3");
-    var ruffs = [[76, 47], [77, 51], [76, 56], [74, 60]];
-    for (i = 0; i < ruffs.length; i++) {
-      gEllipse(g, ruffs[i][0], ruffs[i][1], 1.6, 1.3, "crm_2");
-      gPx(g, ruffs[i][0] + 1, ruffs[i][1], "crm_3");
-      gPx(g, ruffs[i][0] - 1, ruffs[i][1] + 1, "crm_1");
-    }
-
-    for (ty = 45; ty <= 66; ty++) {
-      for (tx = 56; tx <= 69; tx++) {
-        if (g[ty][tx]) torsoMask[ty][tx] = true;
-      }
-    }
-
-    // 4a. Far (right) Sturdy Golden-Tan Front Leg
-    gThickLine(g, 70, 58, 73, 83, 4.9, 3.5, "tan_1");
-    gThickLine(g, 71, 59, 74, 82, 3.4, 2.4, "tan_2");
-    gThickLine(g, 72, 60, 74.5, 80, 1.6, 1.1, "tan_3");
-    gEllipse(g, 75, 84.5, 4.8, 2.9, "tan_1");
-    gEllipse(g, 75.5, 83.6, 3.8, 2.1, "tan_3");
-    gEllipse(g, 76.2, 83.2, 2.2, 1.2, "crm_2");
-    gPx(g, 75, 85.8, "out_umber");
-    gPx(g, 77.5, 85.5, "out_umber");
-
-    // 4b. Body-Hugging Outfits
-    var isBodyOutfit = (
-      outfitId === "fit_rain" ||
-      outfitId === "fit_lifevest" ||
-      outfitId === "fit_sweater" ||
-      outfitId === "fit_camo" ||
-      outfitId === "fit_hoodie"
-    );
-    if (isBodyOutfit) {
-      paintFittedTorsoOutfit(g, outfitId, torsoMask);
-    }
-
-    // 4c. Near (left) Sturdy Golden-Tan Front Leg (emerges cleanly from armhole!)
-    gThickLine(g, 58, 57, 60.5, 84, 5.6, 3.8, "tan_1");
-    gThickLine(g, 59.2, 58, 61.5, 83, 4.3, 2.9, "tan_2");
-    gThickLine(g, 60.5, 59, 62.5, 81, 2.5, 1.6, "tan_3");
-    gThickLine(g, 61.5, 61, 63.0, 78, 1.1, 0.8, "tan_4");
-    if (!isBodyOutfit) {
-      gThickLine(g, 55, 52, 58.5, 60, 5.2, 3.8, "tan_2");
-      gThickLine(g, 56.5, 53, 59.5, 59, 3.4, 2.4, "tan_3");
-    }
-    gEllipse(g, 62.5, 85.2, 5.3, 3.1, "tan_2");
-    gEllipse(g, 63.2, 84.4, 4.2, 2.3, "tan_3");
-    gEllipse(g, 64.2, 83.8, 2.6, 1.4, "crm_2");
-    gPx(g, 64.8, 83.4, "crm_3");
-    gPx(g, 62.0, 86.6, "out_umber");
-    gPx(g, 65.2, 86.5, "out_umber");
-
-    // 5. Glowing Pink Collar & Gold Heart Tag
-    if (outfitId !== "fit_sweater") {
-      for (i = 0; i <= 14; i++) {
-        var ct = i / 14.0;
-        var cx = 53 + ct * 18.0;
-        var cy = 39.5 + Math.sin(ct * Math.PI) * 4.2;
-        gEllipse(g, cx, cy, 1.9, 1.8, i < 4 ? "pnk_1" : "pnk_2");
-        if (i >= 4 && i <= 11) gPx(g, cx, cy - 1, "pnk_3");
-        gPx(g, cx, cy + 1.8, "pnk_0");
-      }
-      gPx(g, 66, 43.8, "tag_0");
-      gEllipse(g, 66, 46.4, 2.1, 2.2, "tag_0");
-      gEllipse(g, 66, 45.9, 1.5, 1.6, "tag_1");
-      gPx(g, 65.5, 45.1, "tag_2");
-    }
-
-    // 5b. Plaid Bandana
-    if (outfitId === "fit_plaid") {
-      for (var by = 43; by <= 61; by++) {
-        var prog = (by - 43) / 18.0;
-        var bx0 = Math.round(57 + prog * 8.5);
-        var bx1 = Math.round(74 - prog * 5.0);
-        for (var bx = bx0; bx <= bx1; bx++) {
-          var isNavy = ((bx % 5) === 0) || ((by % 5) === 0);
-          var isGold = ((bx % 5) === 2 && (by % 5) === 2);
-          var pc = isGold ? "pl_3" : (isNavy ? "pl_2" : (prog > 0.68 || bx === bx0 ? "pl_0" : "pl_1"));
-          gPx(g, bx, by, pc);
-        }
-      }
-      gEllipse(g, 56, 43.5, 2.2, 1.8, "pl_0");
-      gPx(g, 56, 43, "pl_1");
-    }
-
-    // 6. Three-Quarter Head: Both Folded Dark-Tipped Ears, Broad Golden Forehead,
-    //    Warm Mostly-Tan Muzzle with Charcoal Nose, and Happy Slightly-Open Smile
-    var hx = 63, hy = 25;
-
-    // 6a. Far (right) Folded Ear — perched high & outward with clear separation above muzzle!
-    for (i = 0; i < 13; i++) {
-      var rf = i / 12.0;
-      var rx = hx + 7.5 + rf * 9.6 + Math.sin(rf * Math.PI) * 1.4;
-      var ry = hy - 9.2 + rf * 4.6 + Math.pow(rf, 2) * 1.8;
-      var rrad = 3.7 * (1.0 - rf * 0.44);
-      var rcol = rf < 0.38 ? "tan_2" : (rf < 0.62 ? "tan_1" : (rf < 0.82 ? "sad_2" : "sad_1"));
-      gEllipse(g, rx, ry, rrad, rrad * 0.86, rcol);
-      if (rf > 0.76) gEllipse(g, rx + 0.6, ry + 0.4, rrad * 0.55, rrad * 0.48, "sad_0");
-      if (rf < 0.40) gPx(g, rx, ry - 1.2, "tan_3");
-    }
-
-    // 6b. Broad Golden-Tan Cranium
-    gEllipse(g, hx, hy, 12.6, 10.8, "tan_1");
-    gEllipse(g, hx - 0.3, hy - 1.0, 11.4, 9.6, "tan_2");
-    gEllipse(g, hx - 0.5, hy - 4.0, 8.6, 5.4, "tan_3");
-    gEllipse(g, hx - 0.8, hy - 6.8, 5.4, 2.5, "tan_4");
-    gEllipse(g, hx - 5.2, hy - 4.2, 2.4, 1.6, "sad_3");
-    gEllipse(g, hx + 7.6, hy - 4.4, 1.8, 1.3, "sad_3");
-
-    // 6c. Fluffy Cream Cheeks & Jawline
-    gEllipse(g, hx + 0.5, hy + 5.6, 10.2, 4.8, "crm_1");
-    gEllipse(g, hx + 1.5, hy + 4.8, 8.6, 3.8, "crm_2");
-    gEllipse(g, hx + 2.5, hy + 4.2, 5.2, 2.2, "crm_3");
-
-    // 6d. Natural Shepherd-Mix Muzzle: deep at face, mostly golden-tan, dark charcoal at nose & tip
-    gEllipse(g, hx + 7.8, hy + 2.6, 6.2, 5.0, "tan_2");
-    gEllipse(g, hx + 7.0, hy + 1.6, 4.8, 3.8, "tan_3");
-    gThickLine(g, hx + 8.5, hy + 2.4, hx + 13.8, hy + 3.2, 4.5, 3.2, "tan_2");
-    gThickLine(g, hx + 8.2, hy + 1.2, hx + 13.0, hy + 2.0, 2.8, 1.8, "tan_3");
-    gEllipse(g, hx + 6.8, hy + 5.0, 4.2, 2.5, "crm_2");
-    // Soft charcoal-sable transition just behind the nose
-    gEllipse(g, hx + 13.2, hy + 3.0, 2.8, 2.4, "sad_3");
-    gEllipse(g, hx + 14.2, hy + 3.1, 2.6, 2.2, "muz_2");
-    // Crisp dark charcoal nose tip & front muzzle pad
-    gEllipse(g, hx + 15.0, hy + 3.1, 2.5, 2.1, "muz_1");
-    gEllipse(g, hx + 15.7, hy + 2.6, 2.3, 1.8, "muz_0");
-    gPx(g, hx + 14.8, hy + 1.7, "muz_3");
-    gPx(g, hx + 15.6, hy + 1.6, "eye_2");
-
-    // 6e. Slightly Open Happy Mouth & Cute Pink Tongue
-    gThickLine(g, hx + 6.8, hy + 5.6, hx + 14.6, hy + 5.7, 1.1, 0.9, "muz_0");
-    gPx(g, hx + 6.0, hy + 4.9, "muz_0");
-    if (happy) {
-      gEllipse(g, hx + 10.6, hy + 6.9, 3.4, 2.0, "muz_0");
-      gThickLine(g, hx + 10.0, hy + 7.0, hx + 12.2, hy + 10.8, 2.3, 1.8, "tng_0");
-      gThickLine(g, hx + 10.0, hy + 7.0, hx + 12.0, hy + 10.2, 1.7, 1.3, "tng_1");
-      gPx(g, hx + 10.0, hy + 7.8, "tng_2");
-      gPx(g, hx + 10.8, hy + 8.8, "tng_2");
-    } else {
-      gEllipse(g, hx + 10.8, hy + 6.5, 2.8, 1.4, "muz_0");
-      gEllipse(g, hx + 11.2, hy + 7.8, 1.9, 1.7, "tng_0");
-      gEllipse(g, hx + 11.1, hy + 7.6, 1.3, 1.2, "tng_1");
-      gPx(g, hx + 10.8, hy + 7.3, "tng_2");
-    }
-    gEllipse(g, hx + 8.8, hy + 8.5, 2.8, 1.3, "crm_1");
-    gPx(g, hx + 8.2, hy + 8.3, "crm_2");
-
-    // 6f. Both Expressive Warm-Brown Eyes (Three-Quarter View)
-    var exL = hx + 1.2, eyL = hy - 1.0;
-    var exR = hx + 8.8, eyR = hy - 1.2;
-    if (happy) {
-      var arcL = [[-2, 1], [-1, 0], [0, -1], [1, -1], [2, 0], [3, 1]];
-      for (i = 0; i < arcL.length; i++) {
-        gPx(g, exL + arcL[i][0], eyL + arcL[i][1], "eye_0");
-        gPx(g, exL + arcL[i][0], eyL + arcL[i][1] + 1, "eye_0");
-      }
-      var arcR = [[-2, 1], [-1, 0], [0, -1], [1, 0], [2, 1]];
-      for (i = 0; i < arcR.length; i++) {
-        gPx(g, exR + arcR[i][0], eyR + arcR[i][1], "eye_0");
-        gPx(g, exR + arcR[i][0], eyR + arcR[i][1] + 1, "eye_0");
-      }
-    } else if (blink) {
-      for (var dxL = -2; dxL <= 2; dxL++) gPx(g, exL + dxL, eyL + 1, "eye_0");
-      for (var dxR = -2; dxR <= 1; dxR++) gPx(g, exR + dxR, eyR + 1, "eye_0");
-    } else {
-      gEllipse(g, exL, eyL, 2.8, 2.9, "eye_0");
-      gPx(g, exL + 1, eyL + 1, "eye_1");
-      gPx(g, exL,     eyL + 2, "eye_1");
-      gPx(g, exL - 1, eyL - 1, "eye_2");
-      gPx(g, exL - 1, eyL,     "eye_2");
-      gPx(g, exL,     eyL - 1, "eye_2");
-
-      gEllipse(g, exR, eyR, 2.2, 2.6, "eye_0");
-      gPx(g, exR,     eyR + 1, "eye_1");
-      gPx(g, exR - 1, eyR - 1, "eye_2");
-      gPx(g, exR,     eyR - 1, "eye_2");
-    }
-    gEllipse(g, exL - 0.5, eyL - 4.5, 2.1, 1.0, "tan_4");
-    gPx(g, exL, eyL - 4.5, "crm_3");
-    gEllipse(g, exR - 0.5, eyR - 4.2, 1.6, 0.9, "tan_4");
-
-    // 6g. Near (left) Wide Side-Folded Ear with Dark Charcoal-Sable Tip!
-    for (i = 0; i < 12; i++) {
-      var es = i / 11.0;
-      var cxs = hx - 7.8 - Math.sin(es * Math.PI * 0.7) * 2.8;
-      var cys = hy - 4.5 + es * 12.0;
-      gEllipse(g, cxs + 1.6, cys + 0.5, 1.6, 1.5, "tan_0");
-    }
-    gEllipse(g, hx - 7.6, hy - 6.8, 4.8, 3.6, "tan_2");
-    gEllipse(g, hx - 7.6, hy - 8.0, 3.6, 2.1, "tan_3");
-    for (i = 0; i < 15; i++) {
-      var ef = i / 14.0;
-      var fx = hx - 9.8 - Math.sin(ef * Math.PI * 0.85) * 4.8;
-      var fy = hy - 5.6 + ef * 14.6;
-      var rad = 4.2 * (1.0 - ef * 0.38);
-      var ecol = ef < 0.38 ? "tan_2" : (ef < 0.62 ? "tan_1" : (ef < 0.82 ? "sad_2" : "sad_1"));
-      gEllipse(g, fx, fy, rad, rad * 0.86, ecol);
-      if (ef < 0.40) gPx(g, fx - rad * 0.35, fy - 1, "tan_3");
-      if (ef > 0.76) gEllipse(g, fx - 0.4, fy + 0.6, rad * 0.55, rad * 0.5, "sad_0");
-      gPx(g, fx + rad * 0.82, fy + 0.5, ef > 0.65 ? "sad_0" : "tan_0");
-    }
-
-    // 7. Fitted Headwear (sits neatly on skull crown between both folded ears)
-    if (outfitId === "fit_beanie") {
-      gEllipse(g, hx - 0.2, hy - 10.6, 10.6, 6.0, "bn_1");
-      gEllipse(g, hx - 0.8, hy - 11.9, 8.6, 4.2, "bn_2");
-      gEllipse(g, hx - 1.5, hy - 13.0, 5.0, 2.2, "bn_3");
-      for (var rxB = hx - 8; rxB <= hx + 7; rxB += 3) {
-        gThickLine(g, rxB, hy - 14.4, rxB + 0.5, hy - 8.6, 0.5, 0.5, "bn_0");
-      }
-      for (i = 0; i <= 16; i++) {
-        var bt = i / 16.0;
-        var bnx = (hx - 10.2) + bt * 20.2;
-        var bny = (hy - 8.0) + Math.sin(bt * Math.PI) * 1.5;
-        gEllipse(g, bnx, bny, 1.4, 1.9, (i % 2 === 0) ? "bn_1" : "bn_0");
-        gPx(g, bnx, bny - 1.3, "bn_2");
-      }
-      gEllipse(g, hx - 1.0, hy - 17.4, 3.5, 3.2, "crm_1");
-      gEllipse(g, hx - 1.5, hy - 17.9, 2.7, 2.4, "crm_2");
-      gEllipse(g, hx - 2.1, hy - 18.7, 1.4, 1.2, "crm_3");
-    } else if (outfitId === "fit_cap") {
-      gEllipse(g, hx - 0.2, hy - 12.2, 11.0, 4.1, "cp_2");
-      gEllipse(g, hx - 0.8, hy - 13.2, 9.4, 2.9, "cp_3");
-      gThickLine(g, hx - 9.2, hy - 9.1, hx + 9.2, hy - 8.7, 2.2, 2.1, "cp_0");
-      gThickLine(g, hx - 8.2, hy - 9.9, hx + 8.4, hy - 9.5, 1.0, 1.0, "cp_1");
-      gThickLine(g, hx - 7.2, hy - 7.7, hx + 8.5, hy - 7.4, 0.7, 0.7, "tag_1");
-      gEllipse(g, hx + 2.8, hy - 10.6, 2.0, 1.9, "tag_1");
-      gPx(g, hx + 2.8, hy - 11.2, "tag_2");
-      gPx(g, hx + 2.8, hy - 9.8, "tag_0");
-      gThickLine(g, hx + 2.5, hy - 7.3, hx + 15.8, hy - 5.4, 1.9, 1.2, "cp_0");
-      gThickLine(g, hx + 4.5, hy - 7.7, hx + 14.0, hy - 6.1, 0.9, 0.7, "cp_1");
-    }
-
-    applySelOut(g);
-    return g;
-  }
-
-  function bakeGridToCanvas(g) {
-    var c = document.createElement("canvas");
-    c.width = DOG_W;
-    c.height = DOG_H;
-    var ctx = c.getContext("2d");
-    var img = ctx.createImageData(DOG_W, DOG_H);
-    var d = img.data;
-    for (var y = 0; y < DOG_H; y++) {
-      var row = g[y];
-      for (var x = 0; x < DOG_W; x++) {
-        var k = row[x];
-        if (!k) continue;
-        var col = DOG_PAL[k];
-        if (!col) continue;
-        var idx = (y * DOG_W + x) * 4;
-        d[idx] = col[0];
-        d[idx + 1] = col[1];
-        d[idx + 2] = col[2];
-        d[idx + 3] = 255;
-      }
-    }
-    ctx.putImageData(img, 0, 0);
-    return c;
+    return { frame: sequence[0][0], remainingMs: sequence[0][1] };
   }
 
   // =========================================================================
@@ -779,6 +124,11 @@
   // =========================================================================
   function ShackPixelEngine(canvas) {
     this.canvas = canvas;
+    this.idleMs = 0;
+    this.pettedMs = 0;
+    this.wasHappy = false;
+    this.blinkMs = 0;
+    this.blinkPending = false;
     this.canvas.width = VW * 2;
     this.canvas.height = VH * 2;
     this.ctx = canvas.getContext("2d", { alpha: false });
@@ -800,12 +150,23 @@
     this._bakeCabinBackdrop();
   }
 
-  ShackPixelEngine.prototype._getCharlotteSprite = function (outfitId, happy, blink, wagStep) {
-    var id = outfitId || "fit_collar";
-    var key = id + "|" + (happy ? 1 : 0) + "|" + (blink ? 1 : 0) + "|" + wagStep;
-    if (!this.spriteCache[key]) {
-      var g = buildCharlotteGrid(id, happy, blink, wagStep);
-      this.spriteCache[key] = bakeGridToCanvas(g);
+  ShackPixelEngine.prototype._getCharlotteSprite = function (outfitId, frame) {
+    var outfit = normalizeOutfit(outfitId);
+    var base = charlotteImages.frames[frame];
+    if (!base || !base.loaded) return null;
+    var overlay = charlotteImages.outfits[outfit];
+    // Wait for both layers so the equipped outfit appears with Charlotte.
+    if (!overlay || !overlay.loaded) return null;
+    var key = frame + "|" + outfit;
+    if (!hasOwn(this.spriteCache, key)) {
+      var c = document.createElement("canvas");
+      c.width = DOG_W;
+      c.height = DOG_H;
+      var cctx = c.getContext("2d", { willReadFrequently: true });
+      cctx.imageSmoothingEnabled = false;
+      cctx.drawImage(base.image, 0, 0);
+      cctx.drawImage(overlay.image, 0, 0);
+      this.spriteCache[key] = c;
     }
     return this.spriteCache[key];
   };
@@ -1605,26 +966,51 @@
   // MAIN RENDER LOOP (only called while Shack modal is open)
   // =========================================================================
   ShackPixelEngine.prototype.render = function (save, time, petAnim, dt) {
-    var ctx = this.vctx;
     var stepDt = Math.min(0.05, dt || 0.016);
-    var safeSave = save || {};
-    var outfitId = safeSave.equippedOutfit || "fit_collar";
+    var elapsedMs = stepDt * 1000;
     if (petAnim > 0.1 && this.lastPetAnim <= 0.1) this.spawnHearts();
     this.lastPetAnim = petAnim || 0;
     var happy = petAnim > 0.05;
+    var frame;
 
-    // Natural blink timer
-    this.blinkTimer -= stepDt;
-    if (this.blinkTimer <= 0) {
+    if (happy) {
+      if (!this.wasHappy) this.pettedMs = 0;
+      else this.pettedMs = (this.pettedMs + elapsedMs) % 520;
+      frame = animationAt(CHARLOTTE_PETTED, this.pettedMs).frame;
+      this.isBlinking = false;
+      this.blinkMs = 0;
+    } else {
+      if (this.wasHappy) this.idleMs = 0;
+      else this.idleMs = (this.idleMs + elapsedMs) % 1560;
+      var idle = animationAt(CHARLOTTE_IDLE, this.idleMs);
+      frame = idle.frame;
+
+      this.blinkTimer -= stepDt;
+      if (this.blinkTimer <= 0) this.blinkPending = true;
+
       if (this.isBlinking) {
-        this.isBlinking = false;
-        this.blinkTimer = 2.6 + Math.random() * 3.0;
-      } else {
-        this.isBlinking = true;
-        this.blinkTimer = 0.13;
+        this.blinkMs -= elapsedMs;
+        if (this.blinkMs <= 0.001 || frame !== "idle-0") {
+          this.isBlinking = false;
+          this.blinkMs = 0;
+        }
       }
+      // Start a blink only when the current idle-0 interval can fit all 130 ms.
+      if (!this.isBlinking && this.blinkPending && frame === "idle-0" && idle.remainingMs >= 130) {
+        this.blinkPending = false;
+        this.isBlinking = true;
+        this.blinkMs = 130;
+        this.blinkTimer = 2.6 + Math.random() * 3.0;
+      }
+      if (this.isBlinking && frame === "idle-0") frame = "idle-blink";
     }
+    this.wasHappy = happy;
+    this._heartDt = stepDt;
+    this._paint(save || {}, time, frame, normalizeOutfit((save || {}).equippedOutfit));
+  };
 
+  ShackPixelEngine.prototype._paint = function (safeSave, time, frame, outfitId) {
+    var ctx = this.vctx;
     // 1. Pre-baked cozy timber cabin backdrop
     ctx.drawImage(this.cabinBg, 0, 0);
 
@@ -1643,9 +1029,6 @@
     // 6. Soft warm-dark contact shadow under Charlotte (NO harsh checkerboard!)
     var dogX = 86;
     var dogY = 58;
-    var breath = Math.round(Math.sin(time * 2.4) * 0.55); // subtle 1px breathing bob
-    var petBounce = happy ? Math.round(Math.abs(Math.sin(time * 13.0)) * 2.5) : 0;
-
     ctx.save();
     ctx.fillStyle = "rgba(20, 12, 8, 0.22)";
     ctx.beginPath();
@@ -1658,13 +1041,15 @@
     ctx.restore();
 
     // 7. Charlotte Sprite (~88px tall = ~55% of 162px cabin height!)
-    var wagPhase = Math.sin(time * (happy ? 13.5 : 3.2));
-    var wagStep = happy
-      ? (wagPhase > 0.35 ? 3 : (wagPhase < -0.35 ? -3 : 0))
-      : (wagPhase > 0.45 ? 2 : (wagPhase < -0.45 ? -2 : 0));
-
-    var sprite = this._getCharlotteSprite(outfitId, happy, !happy && this.isBlinking, wagStep);
-    ctx.drawImage(sprite, dogX, dogY + breath - petBounce);
+    // The composite contains the delivered frame followed by its outfit overlay.
+    var sprite = this._getCharlotteSprite(outfitId, frame);
+    this.currentFrame = frame;
+    this.currentOutfit = outfitId;
+    this.currentSprite = sprite;
+    if (sprite) {
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(sprite, dogX, dogY);
+    }
 
     // Subtle warm ambient lantern/stove kiss on Charlotte if lights are owned
     if (safeSave.ownedDecor && (safeSave.ownedDecor.indexOf("dec_lantern") !== -1 || safeSave.ownedDecor.indexOf("dec_stove") !== -1)) {
@@ -1678,7 +1063,7 @@
     }
 
     // 8. Floating pixel hearts on pet
-    this._drawHearts(ctx, stepDt);
+    this._drawHearts(ctx, this._heartDt);
 
     // 9. Crisp 2x integer scale to output canvas (576x324)
     this.ctx.imageSmoothingEnabled = false;
@@ -1693,22 +1078,28 @@
     var vx = ((clientX - rect.left) / rect.width) * VW;
     var vy = ((clientY - rect.top) / rect.height) * VH;
 
-    var lx = Math.round(vx - 86);
-    var ly = Math.round(vy - 58);
+    var sprite = this.currentSprite;
+    if (!sprite) return false;
+    var lx = Math.floor(vx - 86);
+    var ly = Math.floor(vy - 58);
     var pad = 6;
     if (lx < -pad || lx >= DOG_W + pad || ly < -pad || ly >= DOG_H + pad) {
       return false;
     }
 
-    if (!this._hitMask) {
-      var baseSprite = this._getCharlotteSprite("fit_collar", false, false, 0);
-      var sctx = baseSprite.getContext("2d");
+    if (!this._hitMasks) this._hitMasks = {};
+    var key = this.currentFrame + "|" + normalizeOutfit(this.currentOutfit);
+    var mask;
+    if (this.spriteCache && sprite === this.spriteCache[key] && hasOwn(this._hitMasks, key)) {
+      mask = this._hitMasks[key];
+    } else {
+      var sctx = sprite.getContext("2d");
       var img = sctx.getImageData(0, 0, DOG_W, DOG_H).data;
-      var mask = new Uint8Array(DOG_W * DOG_H);
+      mask = new Uint8Array(DOG_W * DOG_H);
       for (var p = 0; p < DOG_W * DOG_H; p++) {
         if (img[p * 4 + 3] > 20) mask[p] = 1;
       }
-      this._hitMask = mask;
+      if (sprite === this.spriteCache[key]) this._hitMasks[key] = mask;
     }
 
     var x0 = Math.max(0, lx - pad);
@@ -1721,7 +1112,7 @@
       var row = yy * DOG_W;
       for (var xx = x0; xx <= x1; xx++) {
         var dx = xx - lx;
-        if (dx * dx + dy * dy <= r2 && this._hitMask[row + xx]) {
+        if (dx * dx + dy * dy <= r2 && mask[row + xx]) {
           return true;
         }
       }
