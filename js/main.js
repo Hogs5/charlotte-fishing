@@ -59,6 +59,16 @@
   var btnPrimary = document.getElementById("btnPrimary");
   var btnPet = document.getElementById("btnPet");
 
+  var pixelDpad = document.getElementById("pixelDpad");
+  var dpadDirDot = document.getElementById("dpadDirDot");
+  var pxDrive = document.getElementById("pxDrive");
+  var pxDriveBadge = document.getElementById("pxDriveBadge");
+  var pxAnchor = document.getElementById("pxAnchor");
+  var pxCast = document.getElementById("pxCast");
+  var pxCastBadge = document.getElementById("pxCastBadge");
+  var pxPet = document.getElementById("pxPet");
+  var pxPetBadge = document.getElementById("pxPetBadge");
+
   var shackModal = document.getElementById("shackModal");
   var shackStats = document.getElementById("shackStats");
   var shackMsg = document.getElementById("shackMsg");
@@ -91,7 +101,7 @@
     shackOpen: false,
     shackCat: "tackle",
     shackPetAnim: 0,
-    input: { primary: false, left: false, right: false }
+    input: { primary: false, left: false, right: false, up: false, down: false }
   };
 
   function vibrate(ms) {
@@ -134,12 +144,21 @@
     ctrlBoat.classList.toggle("hidden", anchored || inBB);
     ctrlFishing.classList.toggle("hidden", !anchored && !inBB);
 
+    if (pixelDpad) pixelDpad.classList.toggle("disabled", anchored || inBB);
+    if (pxAnchor) pxAnchor.classList.toggle("hidden", anchored || inBB);
+    if (pxDrive) pxDrive.classList.toggle("hidden", !anchored && !inBB);
+    if (pxCast) pxCast.classList.toggle("hidden", !anchored && !inBB);
+
     if (inBB) {
       btnUnanchor.textContent = "PULL IN";
       btnPet.textContent = "TWITCH";
+      if (pxDriveBadge) pxDriveBadge.classList.remove("hidden");
+      if (pxPetBadge) pxPetBadge.classList.remove("hidden");
     } else {
       btnUnanchor.textContent = "DRIVE";
       btnPet.innerHTML = '<span class="btn-icon">♥</span> PET';
+      if (pxDriveBadge) pxDriveBadge.classList.add("hidden");
+      if (pxPetBadge) pxPetBadge.classList.add("hidden");
     }
 
     // Buff pill (shows total big-fish boost when petted or toy equipped)
@@ -167,23 +186,36 @@
     hudPolaroid.classList.toggle("hidden", state.fishPhase !== "polaroid");
 
     btnPrimary.classList.remove("strike-pulse", "reel-mode");
+    if (pxCast) pxCast.classList.remove("strike-pulse");
+    var castBadgeText = "";
     if (state.fishPhase === "polaroid") {
       btnPrimary.textContent = "KEEP +$" + (state.polaroidCatch ? state.polaroidCatch.cash : 0);
+      castBadgeText = btnPrimary.textContent;
     } else if (state.fishPhase === "idle") {
       btnPrimary.textContent = "HOLD: CAST";
     } else if (state.fishPhase === "casting") {
       btnPrimary.textContent = "RELEASE!";
+      castBadgeText = "RELEASE!";
     } else if (state.fishPhase === "bb_fly") {
       btnPrimary.textContent = "CASTING...";
+      castBadgeText = "CASTING...";
     } else if (state.fishPhase === "bb_work") {
       btnPrimary.textContent = "HOLD: REEL";
       btnPrimary.classList.add("reel-mode");
+      castBadgeText = "HOLD: REEL";
     } else if (state.fishPhase === "strike") {
       btnPrimary.textContent = "SET HOOK!";
       btnPrimary.classList.add("strike-pulse");
+      if (pxCast) pxCast.classList.add("strike-pulse");
+      castBadgeText = "SET HOOK!";
     } else if (state.fishPhase === "reeling") {
       btnPrimary.textContent = "HOLD: REEL";
       btnPrimary.classList.add("reel-mode");
+      castBadgeText = "HOLD: REEL";
+    }
+    if (pxCastBadge) {
+      pxCastBadge.textContent = castBadgeText;
+      pxCastBadge.classList.toggle("hidden", !castBadgeText);
     }
   }
 
@@ -203,6 +235,8 @@
     state.fishPhase = "idle";
     state.input.left = false;
     state.input.right = false;
+    state.input.up = false;
+    state.input.down = false;
     state.input.primary = false;
     Modes.toggleAnchor(state.boat);
     AudioSFX.playBoatSplash();
@@ -383,44 +417,61 @@
     var h = minimapCanvas.height;
     miniCtx.clearRect(0, 0, w, h);
 
-    // Twilight sky + water split backdrop
-    miniCtx.fillStyle = "#17253B";
-    miniCtx.fillRect(0, 0, w, h * 0.52);
-    miniCtx.fillStyle = "#102030";
-    miniCtx.fillRect(0, h * 0.52, w, h * 0.48);
+    // Shoreline band at top, 3 subtle lake depth bands below (shore -> mid -> deep)
+    var shoreH = 7;
+    var waterH = h - shoreH;
+    miniCtx.fillStyle = "#2E241C";
+    miniCtx.fillRect(0, 0, w, shoreH);
+    miniCtx.fillStyle = "#2B4354";
+    miniCtx.fillRect(0, shoreH, w, waterH * 0.33);
+    miniCtx.fillStyle = "#1E3446";
+    miniCtx.fillRect(0, shoreH + waterH * 0.33, w, waterH * 0.34);
+    miniCtx.fillStyle = "#132333";
+    miniCtx.fillRect(0, shoreH + waterH * 0.67, w, waterH * 0.33);
 
-    // Horizon waterline
-    miniCtx.strokeStyle = "rgba(244, 198, 126, 0.45)";
+    // Shoreline edge
+    miniCtx.strokeStyle = "rgba(244, 198, 126, 0.5)";
     miniCtx.lineWidth = 1;
     miniCtx.beginPath();
-    miniCtx.moveTo(6, h * 0.52);
-    miniCtx.lineTo(w - 6, h * 0.52);
+    miniCtx.moveTo(0, shoreH + 0.5);
+    miniCtx.lineTo(w, shoreH + 0.5);
     miniCtx.stroke();
 
     var minX = Modes.BOUNDS.minX;
     var maxX = Modes.BOUNDS.maxX;
     function mapX(wx) { return ((wx - minX) / (maxX - minX)) * (w - 18) + 9; }
+    function mapY(d) { return shoreH + 3 + Math.max(0, Math.min(1, d)) * (waterH - 6); }
 
-    // 5 Coastal Cove Buoys
+    // 5 Coastal Cove spots plotted at (coastX, targetDepth) with forgiving depth-band ticks
     var spots = Modes.COAST_SPOTS;
     for (var i = 0; i < spots.length; i++) {
       var sp = spots[i];
       var sx = mapX(sp.coastX);
+      var sy = mapY(sp.targetDepth);
       var active = state.boat.nearestSpot && state.boat.nearestSpot.id === sp.id && state.boat.inHotspot;
+      // Subtle depth band indicator bar
+      miniCtx.strokeStyle = active ? "rgba(94, 234, 212, 0.45)" : "rgba(255, 179, 71, 0.22)";
+      miniCtx.lineWidth = 2;
       miniCtx.beginPath();
-      miniCtx.arc(sx, h * 0.52, active ? 4.2 : 2.8, 0, Math.PI * 2);
-      miniCtx.fillStyle = active ? "rgba(94, 234, 212, 0.4)" : "rgba(255, 179, 71, 0.3)";
+      miniCtx.moveTo(sx, mapY(sp.depthMin));
+      miniCtx.lineTo(sx, mapY(sp.depthMax));
+      miniCtx.stroke();
+
+      miniCtx.beginPath();
+      miniCtx.arc(sx, sy, active ? 3.8 : 2.5, 0, Math.PI * 2);
+      miniCtx.fillStyle = active ? "rgba(94, 234, 212, 0.45)" : "rgba(255, 179, 71, 0.35)";
       miniCtx.fill();
       miniCtx.strokeStyle = active ? "#5EEAD4" : "#FFB347";
       miniCtx.lineWidth = 1.2;
       miniCtx.stroke();
     }
 
-    // Skiff position marker facing left or right
+    // Skiff position marker plotted at (boat.x, boat.depth) facing left or right
     var bx = mapX(state.boat.x);
+    var by = mapY(state.boat.depth);
     var dir = state.boat.facing || 1;
     miniCtx.save();
-    miniCtx.translate(bx, h * 0.52);
+    miniCtx.translate(bx, by);
     miniCtx.beginPath();
     miniCtx.moveTo(dir * 5.5, 0);
     miniCtx.lineTo(-dir * 4, -3.8);
@@ -795,6 +846,106 @@
     }
   });
 
+  if (pxAnchor) {
+    pxAnchor.addEventListener("pointerdown", function (e) {
+      e.preventDefault();
+      handleAnchorToggle();
+    });
+  }
+  if (pxDrive) {
+    pxDrive.addEventListener("pointerdown", function (e) {
+      e.preventDefault();
+      handleAnchorToggle();
+    });
+  }
+  if (pxCast) {
+    bindHoldButton(pxCast, function () {
+      state.input.primary = true;
+      startCast();
+    }, function () {
+      state.input.primary = false;
+      releaseCast();
+    });
+  }
+  if (pxPet) {
+    pxPet.addEventListener("pointerdown", function (e) {
+      e.preventDefault();
+      if (state.view === "bb") {
+        twitchLure();
+      } else {
+        petCharlotte(false);
+      }
+    });
+  }
+
+  // 8-way Touch D-pad with pointer capture for smooth thumb sliding
+  if (pixelDpad) {
+    var dpadPointerId = null;
+    function clearDpad() {
+      dpadPointerId = null;
+      state.input.left = false;
+      state.input.right = false;
+      state.input.up = false;
+      state.input.down = false;
+      if (dpadDirDot) {
+        dpadDirDot.classList.remove("active");
+        dpadDirDot.style.transform = "";
+      }
+    }
+    function updateDpadFromPoint(clientX, clientY) {
+      var rect = pixelDpad.getBoundingClientRect();
+      var cx = rect.left + rect.width * 0.5;
+      var cy = rect.top + rect.height * 0.5;
+      var dx = clientX - cx;
+      var dy = clientY - cy;
+      var dist = Math.hypot(dx, dy);
+      var dead = rect.width * 0.08;
+      if (dist < dead) {
+        state.input.left = false;
+        state.input.right = false;
+        state.input.up = false;
+        state.input.down = false;
+        if (dpadDirDot) dpadDirDot.classList.remove("active");
+        return;
+      }
+      var deg = Math.atan2(dy, dx) * (180 / Math.PI);
+      // 8 sectors of 45 degrees each
+      state.input.right = deg >= -67.5 && deg <= 67.5;
+      state.input.left = deg >= 112.5 || deg <= -112.5;
+      state.input.down = deg >= 22.5 && deg <= 157.5;
+      state.input.up = deg <= -22.5 && deg >= -157.5;
+
+      if (dpadDirDot) {
+        var maxR = rect.width * 0.32;
+        var scale = Math.min(1, maxR / Math.max(1, dist));
+        dpadDirDot.style.transform = "translate(" + Math.round(dx * scale) + "px," + Math.round(dy * scale) + "px)";
+        dpadDirDot.classList.add("active");
+      }
+    }
+    pixelDpad.addEventListener("pointerdown", function (e) {
+      if (state.boat.anchored || state.view === "bb") return;
+      e.preventDefault();
+      e.stopPropagation();
+      AudioSFX.unlock();
+      dpadPointerId = e.pointerId;
+      try { pixelDpad.setPointerCapture(e.pointerId); } catch (err) {}
+      updateDpadFromPoint(e.clientX, e.clientY);
+    });
+    pixelDpad.addEventListener("pointermove", function (e) {
+      if (dpadPointerId === null || e.pointerId !== dpadPointerId) return;
+      if (state.boat.anchored || state.view === "bb") { clearDpad(); return; }
+      e.preventDefault();
+      updateDpadFromPoint(e.clientX, e.clientY);
+    });
+    pixelDpad.addEventListener("pointerup", function (e) {
+      if (e.pointerId === dpadPointerId) clearDpad();
+    });
+    pixelDpad.addEventListener("pointercancel", function (e) {
+      if (e.pointerId === dpadPointerId) clearDpad();
+    });
+    pixelDpad.addEventListener("lostpointercapture", clearDpad);
+  }
+
   // 3D Canvas Interactions: Raycast tap on Charlotte to pet her, or steer / cast!
   canvas.addEventListener("pointerdown", function (e) {
     e.preventDefault();
@@ -819,9 +970,13 @@
 
     var rect = canvas.getBoundingClientRect();
     var nx = (e.clientX - rect.left) / rect.width;
+    var ny = (e.clientY - rect.top) / rect.height;
     if (!state.boat.anchored) {
-      if (nx < 0.44) state.input.left = true;
-      else if (nx > 0.56) state.input.right = true;
+      var boatNy = scene3d.VH ? (scene3d.lastSkiffY / scene3d.VH) : 0.65;
+      if (nx < 0.42) state.input.left = true;
+      else if (nx > 0.58) state.input.right = true;
+      if (ny < boatNy - 0.08) state.input.up = true;
+      else if (ny > boatNy + 0.08) state.input.down = true;
     } else {
       state.input.primary = true;
       startCast();
@@ -836,6 +991,8 @@
   function releaseCanvas() {
     state.input.left = false;
     state.input.right = false;
+    state.input.up = false;
+    state.input.down = false;
     if (state.input.primary) {
       state.input.primary = false;
       releaseCast();
@@ -888,12 +1045,14 @@
     scene3d.resize();
   });
 
-  // Keyboard support (Desktop)
+  // Keyboard support (Desktop: 8-way Arrows + WASD)
   global.addEventListener("keydown", function (e) {
     if (e.repeat) return;
     AudioSFX.unlock();
-    if (e.code === "ArrowLeft" || e.code === "KeyA") state.input.left = true;
-    else if (e.code === "ArrowRight" || e.code === "KeyD") state.input.right = true;
+    if (e.code === "ArrowLeft" || e.code === "KeyA") { e.preventDefault(); state.input.left = true; }
+    else if (e.code === "ArrowRight" || e.code === "KeyD") { e.preventDefault(); state.input.right = true; }
+    else if (e.code === "ArrowUp" || e.code === "KeyW") { e.preventDefault(); state.input.up = true; }
+    else if (e.code === "ArrowDown" || e.code === "KeyS") { e.preventDefault(); state.input.down = true; }
     else if (e.code === "Space") {
       e.preventDefault();
       if (!state.boat.anchored && state.view === "boat") {
@@ -907,15 +1066,22 @@
     } else if (e.code === "KeyT") {
       if (state.view === "bb") twitchLure();
       else petCharlotte(false);
-    } else if (e.code === "KeyS") {
+    } else if (e.code === "KeyC") {
       if (state.shackOpen) closeShack(); else openShack();
     } else if (e.code === "KeyP") {
-      openAlbum();
+      if (!albumModal.classList.contains("hidden")) closeAlbum(); else openAlbum();
+    } else if (e.code === "KeyM") {
+      btnSfx.click();
+    } else if (e.code === "Escape") {
+      closeShack();
+      closeAlbum();
     }
   });
   global.addEventListener("keyup", function (e) {
     if (e.code === "ArrowLeft" || e.code === "KeyA") state.input.left = false;
     else if (e.code === "ArrowRight" || e.code === "KeyD") state.input.right = false;
+    else if (e.code === "ArrowUp" || e.code === "KeyW") state.input.up = false;
+    else if (e.code === "ArrowDown" || e.code === "KeyS") state.input.down = false;
     else if (e.code === "Space") {
       if (state.input.primary) {
         state.input.primary = false;
@@ -937,6 +1103,8 @@
     global.TitleScreen.setStartHandler(function (userInitiated) {
       state.input.left = false;
       state.input.right = false;
+      state.input.up = false;
+      state.input.down = false;
       state.input.primary = false;
       lastTs = 0;
       scene3d.resize();

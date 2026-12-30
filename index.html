@@ -6,13 +6,13 @@
   <meta name="theme-color" content="#141C20" />
   <title>Charlotte Fishing — Coastal Twilight Edition</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%231B2C33'/%3E%3Crect x='3' y='5' width='10' height='6' fill='%23D89848'/%3E%3Crect x='2' y='7' width='3' height='3' fill='%23303038'/%3E%3Crect x='5' y='10' width='6' height='2' fill='%23FF4DA6'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="styles.css?v=title-beaeb63338" />
+  <link rel="stylesheet" href="styles.css?v=boat-f5220da31c" />
 </head>
 <body>
   <div id="app">
     <header class="gba-topbar" aria-label="Navigation">
       <button class="gba-tab active" id="tabBoat" title="3rd-Person Jordan Lake Boat">BOAT</button>
-      <button class="gba-tab gba-tab-shack" id="btnShack" title="Cozy Shack & Upgrades (S)">SHACK</button>
+      <button class="gba-tab gba-tab-shack" id="btnShack" title="Cozy Shack & Upgrades (C)">SHACK</button>
       <button class="gba-tab gba-tab-album" id="btnAlbum" title="Polaroid Trophy Album (P)">ALBUM</button>
       <div class="gba-cash-pill" id="cashPill" title="Fishing Cash">$25</div>
       <button class="gba-tab gba-tab-sfx" id="btnSfx" title="Toggle Retro SFX (M)">SFX:ON</button>
@@ -76,6 +76,35 @@
             <div class="catch-cash" id="catchCash">EARNED +$42</div>
           </div>
         </div>
+
+        <!-- Artsy Pixel-Art Boat Controls Overlay (shown when boat sprites load) -->
+        <div class="pixel-controls" id="pixelControls" aria-label="Boat Controls">
+          <div class="pixel-dpad" id="pixelDpad" role="group" aria-label="8-way Boat Steering">
+            <img src="assets/boat-scene/ui/controls-dpad.png?v=f5220da31c" alt="8-way D-pad" draggable="false" />
+            <div class="dpad-dir-dot" id="dpadDirDot"></div>
+          </div>
+          <div class="pixel-actions" id="pixelActions">
+            <button type="button" class="px-btn px-btn-drive hidden" id="pxDrive" title="Drive / Pull In (B)" aria-label="Drive">
+              <span class="px-badge hidden" id="pxDriveBadge">PULL IN</span>
+              <img class="px-img-phone" src="assets/boat-scene/ui/btn-drive.png?v=f5220da31c" alt="DRIVE" draggable="false" />
+              <img class="px-img-desktop" src="assets/boat-scene/ui/btn-drive-desktop.png?v=f5220da31c" alt="DRIVE" draggable="false" />
+            </button>
+            <button type="button" class="px-btn px-btn-anchor" id="pxAnchor" title="Drop Anchor & Fish (Space)" aria-label="Anchor">
+              <img class="px-img-phone" src="assets/boat-scene/ui/btn-anchor.png?v=f5220da31c" alt="ANCHOR" draggable="false" />
+              <img class="px-img-desktop" src="assets/boat-scene/ui/btn-anchor-desktop.png?v=f5220da31c" alt="ANCHOR" draggable="false" />
+            </button>
+            <button type="button" class="px-btn px-btn-cast hidden" id="pxCast" title="Hold to Cast / Hook / Reel (Space)" aria-label="Cast">
+              <span class="px-badge hidden" id="pxCastBadge"></span>
+              <img class="px-img-phone" src="assets/boat-scene/ui/btn-cast.png?v=f5220da31c" alt="CAST" draggable="false" />
+              <img class="px-img-desktop" src="assets/boat-scene/ui/btn-cast-desktop.png?v=f5220da31c" alt="CAST" draggable="false" />
+            </button>
+            <button type="button" class="px-btn px-btn-pet" id="pxPet" title="Pet Charlotte / Twitch Lure (T)" aria-label="Pet Charlotte">
+              <span class="px-badge hidden" id="pxPetBadge">TWITCH</span>
+              <img class="px-img-phone" src="assets/boat-scene/ui/btn-pet.png?v=f5220da31c" alt="PET" draggable="false" />
+              <img class="px-img-desktop" src="assets/boat-scene/ui/btn-pet-desktop.png?v=f5220da31c" alt="PET" draggable="false" />
+            </button>
+          </div>
+        </div>
       </div>
     </main>
 
@@ -136,10 +165,11 @@
   <script src="js/palette.js"></script>
   <script src="js/audio.js"></script>
   <script src="js/fish.js"></script>
-  <script src="js/modes.js"></script>
+  <script src="js/modes.js?v=boat-f5220da31c"></script>
   <script src="js/boat2d-pixel.js"></script>
+  <script src="js/boat-lakeside.js?v=f5220da31c"></script>
   <script src="js/shack-pixel.js?v=artsy-0fffc9bf10-2"></script>
   <script src="js/title-screen.js?v=v2-373e1afc54"></script>
-  <script src="js/main.js?v=title-beaeb63338"></script>
+  <script src="js/main.js?v=boat-f5220da31c"></script>
 </body>
 </html>

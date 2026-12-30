@@ -875,3 +875,226 @@ html, body {
   image-rendering: crisp-edges;
   pointer-events: none;
 }
+
+/* Artsy Pixel-Art Boat Controls Overlay */
+.pixel-controls {
+  display: none;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 10px 12px max(10px, env(safe-area-inset-bottom, 10px)) 12px;
+  justify-content: space-between;
+  align-items: flex-end;
+  pointer-events: none;
+  z-index: 6;
+}
+
+body.boat-art-ready .pixel-controls {
+  display: flex;
+}
+
+body.boat-art-ready .gba-controls {
+  display: none;
+}
+
+/* Keep fishing HUD bars clear of the bottom pixel buttons */
+body.boat-art-ready .hud-cast-wrap,
+body.boat-art-ready .hud-reel-panel {
+  bottom: 122px;
+}
+
+body.boat-art-ready .hud-strike-banner {
+  bottom: 132px;
+}
+
+body.boat-art-ready .hud-banner {
+  top: 106px;
+  bottom: auto;
+}
+
+@media (min-width: 768px) and (pointer: fine) {
+  body.boat-art-ready .hud-cast-wrap,
+  body.boat-art-ready .hud-reel-panel {
+    bottom: 84px;
+  }
+  body.boat-art-ready .hud-strike-banner {
+    bottom: 92px;
+  }
+  body.boat-art-ready .hud-banner {
+    top: 12px;
+    bottom: auto;
+  }
+}
+
+.pixel-dpad {
+  position: relative;
+  width: 112px;
+  height: 112px;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: opacity 0.16s ease;
+}
+
+.pixel-dpad.disabled {
+  opacity: 0.36;
+  pointer-events: none;
+}
+
+.pixel-dpad img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  pointer-events: none;
+}
+
+.dpad-dir-dot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  margin-left: -7px;
+  margin-top: -7px;
+  border-radius: 50%;
+  background: rgba(255, 224, 138, 0.75);
+  box-shadow: 0 0 10px rgba(255, 198, 92, 0.85);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.08s ease;
+}
+
+.dpad-dir-dot.active {
+  opacity: 1;
+}
+
+.pixel-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  pointer-events: none;
+  margin-left: auto;
+}
+
+.px-btn {
+  position: relative;
+  background: none;
+  border: none;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: none;
+  line-height: 0;
+  transition: transform 0.06s ease, filter 0.12s ease;
+}
+
+.px-btn:hover {
+  filter: brightness(1.08);
+}
+
+.px-btn:active,
+.px-btn.pressed {
+  transform: translateY(2px);
+}
+
+.px-btn.strike-pulse {
+  filter: drop-shadow(0 0 10px rgba(255, 190, 72, 0.95));
+  animation: pxPulse 0.4s ease-in-out infinite alternate;
+}
+
+@keyframes pxPulse {
+  from { transform: scale(1); }
+  to { transform: scale(1.06); }
+}
+
+.px-btn img {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  pointer-events: none;
+}
+
+/* Phone (2x native pixel scale) */
+.px-btn .px-img-phone { display: block; }
+.px-btn .px-img-desktop { display: none; }
+.px-btn-drive .px-img-phone,
+.px-btn-anchor .px-img-phone { width: 120px; height: 44px; }
+.px-btn-cast .px-img-phone { width: 110px; height: 44px; }
+.px-btn-pet .px-img-phone { width: 94px; height: 44px; }
+
+.px-badge {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  right: 2px;
+  background: rgba(16, 25, 30, 0.92);
+  color: #FFE4A3;
+  border: 1px solid var(--brass-bright);
+  border-radius: 4px;
+  padding: 2px 6px;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.6px;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+
+.px-btn.strike-pulse .px-badge {
+  background: #8E231F;
+  border-color: #FFE08A;
+  color: #FFF6D6;
+}
+
+/* Landscape touch phones: compact D-pad + horizontal right buttons */
+@media (max-height: 500px) and (orientation: landscape) {
+  .pixel-dpad {
+    width: 84px;
+    height: 84px;
+  }
+  .pixel-actions {
+    flex-direction: row;
+    align-items: flex-end;
+    gap: 8px;
+  }
+  body.boat-art-ready .hud-banner {
+    top: 10px;
+    bottom: auto;
+  }
+  .px-btn .px-img-phone { display: none; }
+  .px-btn .px-img-desktop { display: block; }
+  .px-btn-drive .px-img-desktop,
+  .px-btn-anchor .px-img-desktop { width: 132px; height: 48px; }
+  .px-btn-cast .px-img-desktop { width: 120px; height: 48px; }
+  .px-btn-pet .px-img-desktop { width: 102px; height: 48px; }
+}
+
+/* Desktop (non-touch landscape): hide D-pad, compact horizontal bar matching Artsy's desktop mockup */
+@media (min-width: 768px) and (pointer: fine) {
+  .pixel-dpad {
+    display: none;
+  }
+  .pixel-actions {
+    flex-direction: row;
+    align-items: flex-end;
+    gap: 10px;
+  }
+  .px-btn .px-img-phone { display: none; }
+  .px-btn .px-img-desktop { display: block; }
+  .px-btn-drive .px-img-desktop,
+  .px-btn-anchor .px-img-desktop { width: 132px; height: 48px; }
+  .px-btn-cast .px-img-desktop { width: 120px; height: 48px; }
+  .px-btn-pet .px-img-desktop { width: 102px; height: 48px; }
+}
+
+@media (min-width: 1180px) and (pointer: fine) {
+  .px-btn-drive .px-img-desktop,
+  .px-btn-anchor .px-img-desktop { width: 176px; height: 64px; }
+  .px-btn-cast .px-img-desktop { width: 160px; height: 64px; }
+  .px-btn-pet .px-img-desktop { width: 136px; height: 64px; }
+}
