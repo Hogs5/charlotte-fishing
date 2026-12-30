@@ -243,290 +243,300 @@
   // CHARLOTTE SPRITE GENERATOR (112x98, silhouette-fitted outfits)
   // =========================================================================
   function drawTail(g, wag) {
-    var p0 = [38, 72];
-    var p1 = [24, 74 - wag * 0.45];
-    var p2 = [14, 62 - wag * 1.15];
-    var p3 = [17 + wag * 0.55, 42 - wag * 1.35];
-    var steps = 36, i, t, pt, r;
+    var p0 = [35, 73];
+    var p1 = [19 + wag * 0.4, 75];
+    var p2 = [11 + wag * 1.1, 57];
+    var p3 = [19 + wag * 1.6, 38 + wag * 0.3];
+    var steps = 32;
+    var i, t, pt, r;
 
-    // 1. Cream feathery plume body (underside & bulk)
+    // 1. Thick, lush, bushy cream plume underside & outer bulk
     for (i = 0; i <= steps; i++) {
       t = i / steps;
       pt = bezier(p0, p1, p2, p3, t);
-      r = 5.4 * (1.0 - 0.55 * t) + 1.2 * Math.sin(t * Math.PI);
-      gEllipse(g, pt[0] - 1.2, pt[1] + 1.5, r, r * 0.92, t < 0.25 ? "crm_1" : "crm_2");
+      r = 7.4 * (1.0 - 0.38 * t) + 2.4 * Math.sin(t * Math.PI);
+      gEllipse(g, pt[0] - 1.5, pt[1] + 1.8, r, r * 0.92, t < 0.22 ? "crm_1" : "crm_2");
     }
     for (i = 0; i <= steps; i++) {
       t = i / steps;
       pt = bezier(p0, p1, p2, p3, t);
-      r = 4.2 * (1.0 - 0.55 * t) + 0.9 * Math.sin(t * Math.PI);
-      gEllipse(g, pt[0] - 2.0, pt[1] + 2.0, r, r * 0.85, "crm_3");
+      r = 5.6 * (1.0 - 0.40 * t) + 1.8 * Math.sin(t * Math.PI);
+      gEllipse(g, pt[0] - 2.6, pt[1] + 2.5, r, r * 0.85, "crm_3");
     }
-    // Soft feathery hanging fur wisps along the outer/lower sweep
-    var tufts = [0.28, 0.44, 0.60, 0.76, 0.88];
+    // Feathery hanging fur wisps along the outer/lower sweep of the plume
+    var tufts = [0.20, 0.34, 0.48, 0.62, 0.76, 0.88];
     for (i = 0; i < tufts.length; i++) {
       pt = bezier(p0, p1, p2, p3, tufts[i]);
-      gThickLine(g, pt[0] - 2.5, pt[1] + 2.5, pt[0] - 5.5, pt[1] + 5.0, 1.5, 0.6, "crm_2");
-      gPx(g, pt[0] - 5, pt[1] + 5, "crm_3");
+      gThickLine(g, pt[0] - 3.5, pt[1] + 3.0, pt[0] - 7.0, pt[1] + 6.0, 2.0, 0.7, "crm_2");
+      gPx(g, pt[0] - 6.5, pt[1] + 5.8, "crm_3");
     }
-    // 2. Continuous sweeping sable & black top ridge
-    for (i = 0; i <= steps - 5; i++) {
+
+    // 2. Broad, rich mottled dark-sable top ridge along the upper curve
+    for (i = 0; i <= steps - 4; i++) {
       t = i / steps;
       pt = bezier(p0, p1, p2, p3, t);
-      r = 3.2 * (1.0 - 0.55 * t);
-      var col = t < 0.55 ? "sad_1" : (t < 0.78 ? "sad_2" : "sad_3");
-      gEllipse(g, pt[0] + 1.6, pt[1] - 1.2, r, r * 0.85, col);
+      r = 4.8 * (1.0 - 0.45 * t) + 1.2 * Math.sin(t * Math.PI);
+      var col = t < 0.38 ? "sad_1" : (t < 0.68 ? "sad_2" : "sad_3");
+      gEllipse(g, pt[0] + 1.9, pt[1] - 1.4, r, r * 0.86, col);
     }
-    for (i = 0; i < Math.floor(steps * 0.55); i++) {
+    for (i = 0; i < Math.floor(steps * 0.56); i++) {
       t = i / steps;
       pt = bezier(p0, p1, p2, p3, t);
-      r = 2.0 * (1.0 - 0.4 * t);
-      gEllipse(g, pt[0] + 2.0, pt[1] - 1.5, r, r * 0.75, "sad_0");
+      r = 2.8 * (1.0 - 0.40 * t) + 0.5 * Math.sin(t * Math.PI);
+      gEllipse(g, pt[0] + 2.5, pt[1] - 1.8, r, r * 0.78, "sad_0");
     }
-    // Feathery cream tip wisp
+    // Soft organic fur tufts blending dark top into bushy cream plume
+    for (i = 1; i < steps - 3; i += 2) {
+      t = i / steps;
+      pt = bezier(p0, p1, p2, p3, t);
+      gEllipse(g, pt[0] - 0.2 + (i % 3) * 0.5, pt[1] + 0.6, 2.3, 1.5, (i % 4 === 0) ? "crm_1" : ((i % 4 === 2) ? "sad_3" : "tan_2"));
+    }
+    // Bushy feathered cream & sable tip
     var tip = bezier(p0, p1, p2, p3, 1.0);
-    gThickLine(g, tip[0], tip[1], tip[0] + 2.5, tip[1] - 3.5, 1.8, 0.6, "crm_3");
+    gEllipse(g, tip[0], tip[1], 3.4, 2.8, "crm_2");
+    gThickLine(g, tip[0], tip[1], tip[0] + 3.2, tip[1] - 3.6, 2.2, 0.8, "crm_3");
+    gPx(g, tip[0] + 1.5, tip[1] - 1.8, "sad_2");
   }
 
-  // Paint a body-fitted outfit directly onto Charlotte's torso silhouette
-  // Uses a mask of her actual torso & back contour so garments follow every curve
+  // Paint a tailored, body-hugging dog garment directly onto Charlotte's torso.
+  // Follows her actual ribcage & back silhouette WITHOUT inflating outward,
+  // leaves a clean armhole for her near front leg, leaves her fluffy chest ruff
+  // peeking out at the neck, and tapers over her tucked haunch.
   function paintFittedTorsoOutfit(g, outfitId, torsoMask) {
-    // Expand torso mask by 1px upward/back/front for natural garment drape
-    // and clip vertically to the coat/vest/sweater/hoodie hemline curve
     var x, y;
     var hemYAt = function (pxX) {
-      // Smooth curved hemline rising gently over the tucked haunch & dipping at chest
-      var t = Math.max(0, Math.min(1, (pxX - 30) / 42));
-      if (outfitId === "fit_lifevest" || outfitId === "fit_camo") {
-        // Vest sits slightly higher on flank
-        return 69 + Math.sin(t * Math.PI) * 3.5 - (1 - t) * 4.0;
+      var t = Math.max(0, Math.min(1, (pxX - 31) / 36));
+      if (outfitId === "fit_lifevest") {
+        return 64.5 + Math.sin(t * Math.PI) * 3.0 - (1 - t) * 4.5;
       }
-      // Raincoat, sweater, hoodie drape comfortably over the back and flank
-      return 73 + Math.sin(t * Math.PI) * 3.2 - (1 - t) * 3.0;
+      if (outfitId === "fit_camo") {
+        return 66.0 + Math.sin(t * Math.PI) * 3.2 - (1 - t) * 4.0;
+      }
+      return 68.5 + Math.sin(t * Math.PI) * 3.0 - (1 - t) * 3.5;
     };
     var topYAt = function (pxX) {
-      // Neckline follows shoulder/collar slope
-      if (pxX > 66) return 44 + (pxX - 66) * 0.45;
-      if (pxX > 52) return 42 + (pxX - 52) * 0.14;
-      return 41;
+      if (pxX > 62) return 46.5 + (pxX - 62) * 0.65;
+      if (pxX > 50) return 43.0 + (pxX - 50) * 0.28;
+      return 41.5;
+    };
+    var maxXAt = function (pxY) {
+      if (outfitId === "fit_camo") {
+        return 64 + Math.max(0, (pxY - 50) * 0.22);
+      }
+      if (outfitId === "fit_lifevest") {
+        return 66 + Math.max(0, (pxY - 48) * 0.12);
+      }
+      return 67.5 - Math.max(0, (48 - pxY) * 0.35);
+    };
+    var inArmhole = function (pxX, pxY) {
+      var dx = (pxX - 59.5) / 5.2;
+      var dy = (pxY - 63.5) / 6.8;
+      return (dx * dx + dy * dy) < 1.0 && pxY >= 57;
     };
 
-    // Build garment mask from torsoMask (with +1px fabric thickness on top/back)
     var cloth = new Array(DOG_H);
     for (y = 0; y < DOG_H; y++) cloth[y] = new Array(DOG_W);
 
-    for (y = 40; y <= 77; y++) {
-      for (x = 28; x <= 74; x++) {
-        var inBody = torsoMask[y][x] ||
-          (y + 1 < DOG_H && torsoMask[y + 1][x]) ||
-          (x + 1 < DOG_W && torsoMask[y][x + 1]) ||
-          (x - 1 >= 0 && torsoMask[y][x - 1]);
-        if (!inBody) continue;
-        // Exclude lower hind leg/paw and lower front legs below the garment hem
+    for (y = 41; y <= 73; y++) {
+      for (x = 28; x <= 69; x++) {
+        if (!torsoMask[y][x]) continue;
         var hy = hemYAt(x);
         var ty = topYAt(x);
-        if (y < ty || y > hy) continue;
-        // Exclude far tail area
-        if (x < 30 && y > 56) continue;
+        var mx = maxXAt(y);
+        if (y < ty || y > hy || x > mx) continue;
+        if (inArmhole(x, y)) continue;
         cloth[y][x] = true;
       }
     }
 
-    // Paint garment shading, folds, hems, and details
-    for (y = 40; y <= 77; y++) {
-      for (x = 28; x <= 74; x++) {
+    for (y = 41; y <= 73; y++) {
+      for (x = 28; x <= 69; x++) {
         if (!cloth[y][x]) continue;
         var hy = hemYAt(x);
         var ty = topYAt(x);
         var relY = (y - ty) / Math.max(1, hy - ty);
-        var isHem = (hy - y) <= 2.1;
+        var isHem = (hy - y) <= 1.8 || !cloth[y + 1] || !cloth[y + 1][x];
         var isTopEdge = !cloth[y - 1] || !cloth[y - 1][x];
-        // Shading factor: sunlit along upper back/chest, shaded underneath/rear
-        var light = 1.0 - relY * 0.72 + (x - 48) * 0.012;
+        var isFrontEdge = !cloth[y][x + 1];
+        var light = 1.0 - relY * 0.72 + (x - 46) * 0.011;
 
         if (outfitId === "fit_rain") {
-          var rc = light > 0.78 ? "rn_3" : (light > 0.44 ? "rn_2" : (light > 0.22 ? "rn_1" : "rn_0"));
-          if (isHem) rc = "rn_0";
+          var rc = light > 0.76 ? "rn_3" : (light > 0.44 ? "rn_2" : (light > 0.22 ? "rn_1" : "rn_0"));
+          if (isHem || isFrontEdge) rc = "rn_0";
           else if (isTopEdge) rc = "rn_3";
-          // Subtle diagonal raincoat fold crease
-          if (Math.abs((y - 54) - (x - 46) * 0.45) < 1.0 && x > 36 && x < 58) rc = "rn_1";
-          // Side slicker snap strip
-          if (x >= 56 && x <= 57 && y >= 47 && y <= hy - 2) {
-            rc = ((y % 5) === 0) ? "rn_0" : "rn_1";
+          if (Math.abs((y - 53) - (x - 44) * 0.45) < 0.9 && x > 36 && x < 55) rc = "rn_1";
+          if (x >= 53 && x <= 54 && y >= 47 && y <= hy - 2) {
+            rc = ((y % 4) === 0) ? "rn_0" : "rn_1";
           }
           g[y][x] = rc;
         } else if (outfitId === "fit_lifevest") {
           var vc = light > 0.76 ? "lv_3" : (light > 0.42 ? "lv_2" : (light > 0.20 ? "lv_1" : "lv_0"));
-          if (isHem) vc = "lv_0";
-          // Horizontal black webbing straps + buckle (NO white cross!)
-          var onStrap1 = (y >= 54 && y <= 56 && x >= 35 && x <= 71);
-          var onStrap2 = (y >= 63 && y <= 65 && x >= 34 && x <= 70);
-          // Shoulder webbing trim along top-front edge
-          var onShoulder = (x >= 53 && x <= 56 && y >= 44 && y <= 55);
-          // Reflective silver safety patch on upper flank
-          var onReflect = (y >= 49 && y <= 51 && x >= 41 && x <= 49);
+          if (isHem || isFrontEdge) vc = "lv_0";
+          var onStrap1 = (y >= 52 && y <= 54 && x >= 35 && x <= 66);
+          var onStrap2 = (y >= 59 && y <= 61 && x >= 35 && x <= 65);
+          var onShoulder = (x >= 51 && x <= 53 && y >= 44 && y <= 53);
+          var onReflect = (y >= 48 && y <= 50 && x >= 40 && x <= 48);
           if (onStrap1 || onStrap2 || onShoulder) {
-            vc = (y === 54 || y === 63) ? "str_1" : "str_0";
-            // Metallic buckle on front-side of straps
-            if (x >= 54 && x <= 57 && (onStrap1 || onStrap2)) {
-              vc = (x === 55 || x === 56) ? "ref_0" : "str_0";
+            vc = (y === 52 || y === 59) ? "str_1" : "str_0";
+            if (x >= 51 && x <= 54 && (onStrap1 || onStrap2)) {
+              vc = (x === 52 || x === 53) ? "ref_0" : "str_0";
             }
           } else if (onReflect) {
-            vc = (y === 49) ? "ref_1" : "ref_0";
+            vc = (y === 48) ? "ref_1" : "ref_0";
           }
           g[y][x] = vc;
         } else if (outfitId === "fit_sweater") {
-          // Cream fisherman cable-knit sweater
           var sc = light > 0.76 ? "sw_3" : (light > 0.42 ? "sw_2" : (light > 0.20 ? "sw_1" : "sw_0"));
-          // Vertical cable-knit ribs
-          var rib = ((x + Math.floor(y * 0.2)) % 5);
+          var rib = ((x + Math.floor(y * 0.2)) % 4);
           if (rib === 0) sc = (light > 0.45) ? "sw_1" : "sw_0";
           else if (rib === 2 && ((y % 4) < 2)) sc = "sw_3";
-          // Ribbed hem cuff
-          if (isHem) sc = (x % 2 === 0) ? "sw_0" : "sw_1";
+          if (isHem || isFrontEdge) sc = (x % 2 === 0) ? "sw_0" : "sw_1";
           g[y][x] = sc;
         } else if (outfitId === "fit_camo") {
-          // Organic camo patches (no rectangular blocks)
-          var h1 = Math.sin(x * 0.27 + y * 0.19) + Math.cos(x * 0.15 - y * 0.29);
+          var h1 = Math.sin(x * 0.29 + y * 0.21) + Math.cos(x * 0.17 - y * 0.31);
           var cc = h1 > 0.65 ? "cm_3" : (h1 > 0.05 ? "cm_2" : (h1 > -0.65 ? "cm_1" : "cm_0"));
-          if (light < 0.24 && cc === "cm_2") cc = "cm_1";
-          if (isHem) cc = "cm_0";
-          // Buttoned side tackle pocket
-          if (x >= 44 && x <= 53 && y >= 57 && y <= 63) {
-            if (y === 57 || y === 63 || x === 44 || x === 53) cc = "cm_0";
-            else if (y === 59) cc = "cm_0";
-            else if (x === 48 && y === 58) cc = "tag_1";
+          if (light < 0.26 && cc === "cm_2") cc = "cm_1";
+          if (isHem || isFrontEdge) cc = "cm_0";
+          if (x >= 42 && x <= 50 && y >= 55 && y <= 61) {
+            if (y === 55 || y === 61 || x === 42 || x === 50) cc = "cm_0";
+            else if (y === 57) cc = "cm_0";
+            else if (x === 46 && y === 56) cc = "tag_1";
             else cc = "cm_1";
           }
           g[y][x] = cc;
         } else if (outfitId === "fit_hoodie") {
-          var hc = light > 0.78 ? "hd_3" : (light > 0.44 ? "hd_2" : (light > 0.20 ? "hd_1" : "hd_0"));
-          // Soft fabric fold
-          if (Math.abs((y - 56) - (x - 45) * 0.4) < 1.0 && x > 36 && x < 56) hc = "hd_1";
-          // Kangaroo pocket seam on front-lower flank
-          if (x >= 48 && x <= 58 && y >= 62 && y <= 69) {
-            if (x === 48 || y === 62) hc = "hd_0";
+          var hc = light > 0.76 ? "hd_3" : (light > 0.44 ? "hd_2" : (light > 0.20 ? "hd_1" : "hd_0"));
+          if (Math.abs((y - 54) - (x - 43) * 0.4) < 0.9 && x > 36 && x < 54) hc = "hd_1";
+          if (x >= 44 && x <= 53 && y >= 59 && y <= 65) {
+            if (x === 44 || y === 59) hc = "hd_0";
           }
-          // Ribbed lower hem
-          if (isHem) hc = (x % 2 === 0) ? "hd_0" : "hd_1";
+          if (isHem || isFrontEdge) hc = (x % 2 === 0) ? "hd_0" : "hd_1";
           g[y][x] = hc;
         }
       }
     }
 
-    // Extra 3D sculpted collar/hood details that sit along the neckline
     if (outfitId === "fit_rain") {
-      // Folded yellow slicker collar behind neck
-      gThickLine(g, 50, 44, 62, 42, 3.2, 2.4, "rn_2");
-      gThickLine(g, 51, 43, 61, 41, 1.8, 1.4, "rn_3");
+      gThickLine(g, 48, 44, 59, 43, 2.6, 2.0, "rn_2");
+      gThickLine(g, 49, 43, 58, 42, 1.4, 1.1, "rn_3");
+    } else if (outfitId === "fit_lifevest") {
+      gThickLine(g, 43, 45, 51, 43, 1.2, 1.2, "str_0");
+      gPx(g, 47, 43, "str_1");
     } else if (outfitId === "fit_sweater") {
-      // Chunky ribbed turtleneck collar
       for (var i = 0; i <= 14; i++) {
         var t = i / 14;
-        var nx = 52 + t * 18;
-        var ny = 41.5 + Math.sin(t * Math.PI) * 3.6;
-        gEllipse(g, nx, ny, 2.6, 2.2, (i % 2 === 0) ? "sw_2" : "sw_1");
-        gPx(g, nx, ny - 1.5, "sw_3");
+        var nx = 51 + t * 18;
+        var ny = 40.5 + Math.sin(t * Math.PI) * 3.6;
+        gEllipse(g, nx, ny, 2.4, 2.1, (i % 2 === 0) ? "sw_2" : "sw_1");
+        gPx(g, nx, ny - 1.4, "sw_3");
       }
     } else if (outfitId === "fit_hoodie") {
-      // Bunched crimson hood resting behind Charlotte's neck/shoulders
-      gEllipse(g, 50, 43, 7.2, 5.2, "hd_1");
-      gEllipse(g, 50, 41.5, 5.8, 3.6, "hd_2");
-      gEllipse(g, 49, 40, 3.4, 1.8, "hd_3");
-      gThickLine(g, 46, 45, 55, 46, 1.4, 1.2, "hd_0");
-      // Twin cream hoodie drawstrings hanging down the front chest
-      gThickLine(g, 66, 45, 67, 56, 0.9, 0.8, "crm_3");
-      gThickLine(g, 70, 45, 71, 55, 0.9, 0.8, "crm_3");
-      gPx(g, 67, 57, "crm_1");
-      gPx(g, 71, 56, "crm_1");
+      gEllipse(g, 48, 43, 6.2, 4.4, "hd_1");
+      gEllipse(g, 48, 41.8, 4.8, 3.0, "hd_2");
+      gEllipse(g, 47, 40.6, 2.8, 1.5, "hd_3");
+      gThickLine(g, 45, 45, 53, 46, 1.2, 1.1, "hd_0");
+      gThickLine(g, 64, 45, 65, 55, 0.85, 0.75, "crm_3");
+      gThickLine(g, 68, 45, 69, 54, 0.85, 0.75, "crm_3");
+      gPx(g, 65, 56, "crm_1");
+      gPx(g, 69, 55, "crm_1");
     }
   }
 
   function buildCharlotteGrid(outfitId, happy, blink, wag) {
     var g = makeGrid();
+    var i, ty, tx;
 
-    // 1. Feathery Plume Tail
+    // 1. Thick, Bushy Two-Tone Plume Tail
     drawTail(g, wag);
 
-    // 2. Seated Torso & Defined Hind Haunch
-    gEllipse(g, 46, 68, 17.5, 15.8, "tan_1");
-    gEllipse(g, 47, 66, 15.8, 14.2, "tan_2");
-    gThickLine(g, 40, 56, 59, 44, 10.2, 9.4, "tan_2");
-    gThickLine(g, 44, 54, 61, 43, 7.6, 7.8, "tan_3");
+    // 2. Seated Torso & Golden-Tan Base
+    gEllipse(g, 46, 67, 17.0, 15.2, "tan_1");
+    gEllipse(g, 47, 65, 15.4, 13.8, "tan_2");
+    gThickLine(g, 40, 56, 58, 45, 10.4, 9.6, "tan_2");
+    gThickLine(g, 44, 54, 60, 44, 7.8, 7.8, "tan_3");
 
-    // Capture torso silhouette mask before saddle/legs for fitted outfits
+    // Capture torso silhouette mask strictly on the body core for tailored outfits
     var torsoMask = new Array(DOG_H);
-    for (var ty = 0; ty < DOG_H; ty++) {
+    for (ty = 0; ty < DOG_H; ty++) {
       torsoMask[ty] = new Array(DOG_W);
-      for (var tx = 0; tx < DOG_W; tx++) {
-        if (tx >= 28 && tx <= 74 && ty >= 40 && ty <= 78 && g[ty][tx]) {
+      for (tx = 0; tx < DOG_W; tx++) {
+        if (tx >= 29 && tx <= 70 && ty >= 40 && ty <= 76 && g[ty][tx]) {
           torsoMask[ty][tx] = true;
         }
       }
     }
 
-    // Black-and-sable saddle sweeping smoothly along back & shoulder
-    gThickLine(g, 38, 60, 55, 46, 10.4, 7.6, "sad_2");
-    gThickLine(g, 37, 58, 54, 45, 9.0, 6.4, "sad_1");
-    gThickLine(g, 39, 57, 52, 46, 6.4, 4.4, "sad_0");
-    for (var i = 0; i < 9; i++) {
-      var st = i / 8.0;
-      var sx = 34 + st * 22;
-      var sy = 68 - st * 13 + Math.sin(st * Math.PI) * 2.5;
-      gEllipse(g, sx, sy, 2.5, 1.8, "sad_3");
-      gPx(g, sx - 1, sy + 2, "tan_1");
+    // 2b. Mottled Black-and-Sable Back (textured fur tufts — NOT a solid black patch!)
+    gThickLine(g, 37, 60, 55, 46, 10.2, 7.6, "sad_3");
+    gThickLine(g, 37, 58, 54, 46, 8.2, 6.0, "sad_2");
+    for (ty = 42; ty <= 69; ty++) {
+      for (tx = 31; tx <= 60; tx++) {
+        if (!torsoMask[ty][tx]) continue;
+        var spineY = 58 - (tx - 35) * 0.68;
+        var dy = ty - spineY;
+        if (dy < -5 || dy > 15) continue;
+        var fx = tx * 0.7 + ty * 0.35;
+        var fy = ty * 0.85 - tx * 0.25;
+        var n = Math.sin(fx * 1.35 + fy * 0.9) * Math.cos(fx * 0.7 - fy * 1.25)
+              + 0.45 * Math.sin(tx * 2.1 - ty * 1.7);
+        var core = 1.0 - Math.max(0, dy) / 14.0;
+        var score = core + n * 0.42;
+        if (score > 0.96) gPx(g, tx, ty, "sad_0");
+        else if (score > 0.66) gPx(g, tx, ty, "sad_1");
+        else if (score > 0.38) gPx(g, tx, ty, "sad_2");
+        else if (score > 0.16 && dy > 2) gPx(g, tx, ty, (n > 0 ? "sad_3" : "tan_1"));
+        else if (score > 0.02 && dy > 4) gPx(g, tx, ty, "tan_2");
+      }
     }
 
-    // Defined tucked hind thigh + hock + hind paw resting on ground
-    gEllipse(g, 42, 74, 11.2, 8.2, "tan_1");
-    gEllipse(g, 43, 72, 9.2, 6.8, "tan_2");
-    gEllipse(g, 45, 70, 6.0, 4.2, "tan_3");
-    gThickLine(g, 36, 70, 45, 77, 1.2, 1.2, "tan_0");
-    gThickLine(g, 40, 81, 50, 83, 3.4, 3.0, "tan_2");
-    gEllipse(g, 52, 83, 4.5, 2.9, "crm_1");
-    gEllipse(g, 53, 82.4, 3.5, 2.1, "crm_2");
-    gPx(g, 54, 84, "out_taupe");
+    // Defined tucked golden-tan hind thigh + hock + hind paw
+    gEllipse(g, 41, 74, 11.4, 8.2, "tan_1");
+    gEllipse(g, 42, 72, 9.4, 6.8, "tan_2");
+    gEllipse(g, 44, 70, 6.0, 4.2, "tan_3");
+    gThickLine(g, 35, 70, 44, 77, 1.2, 1.2, "tan_0");
+    gThickLine(g, 39, 81, 49, 83, 3.6, 3.1, "tan_2");
+    gEllipse(g, 51, 83.5, 4.6, 2.9, "tan_3");
+    gEllipse(g, 52, 82.8, 3.4, 2.0, "crm_2");
+    gPx(g, 53, 84.5, "out_umber");
 
-    // 3. Short, Thick Neck flowing seamlessly into Shoulders & Curved Cream Chest Ruff
-    gThickLine(g, 58, 45, 62, 33, 10.6, 9.2, "tan_2");
-    gThickLine(g, 56, 43, 60, 32, 7.6, 7.2, "tan_3");
-    gEllipse(g, 64, 54, 10.5, 13.0, "crm_1");
-    gEllipse(g, 66, 52, 8.8, 11.0, "crm_2");
-    gEllipse(g, 68, 50, 5.6, 7.8, "crm_3");
-    var ruffs = [[74, 48], [74, 53], [73, 58]];
+    // 3. Thicker Plush Neck & Fluffy Cream-and-Golden Chest Ruff
+    gThickLine(g, 56, 46, 61, 32, 12.4, 10.6, "tan_2");
+    gThickLine(g, 55, 44, 60, 31, 8.8, 8.2, "tan_3");
+    // Soft feathered sable wisps blending back of neck into saddle
+    gThickLine(g, 49, 46, 53, 40, 2.2, 1.4, "tan_1");
+    gPx(g, 50, 44, "sad_3");
+    gPx(g, 49, 45, "sad_2");
+    gPx(g, 51, 43, "sad_3");
+
+    // Broad, fluffy cream chest ruff
+    gEllipse(g, 65, 54, 11.8, 13.8, "crm_1");
+    gEllipse(g, 67, 52, 9.8, 11.6, "crm_2");
+    gEllipse(g, 69, 50, 6.2, 8.4, "crm_3");
+    gEllipse(g, 61, 61, 5.5, 5.0, "tan_3");
+    var ruffs = [[76, 47], [77, 51], [76, 56], [74, 60]];
     for (i = 0; i < ruffs.length; i++) {
-      gPx(g, ruffs[i][0], ruffs[i][1], "crm_2");
+      gEllipse(g, ruffs[i][0], ruffs[i][1], 1.6, 1.3, "crm_2");
+      gPx(g, ruffs[i][0] + 1, ruffs[i][1], "crm_3");
       gPx(g, ruffs[i][0] - 1, ruffs[i][1] + 1, "crm_1");
     }
-    // Add chest curve to torsoMask so vests/coats wrap around her chest naturally
-    for (ty = 44; ty <= 68; ty++) {
-      for (tx = 56; tx <= 74; tx++) {
+
+    for (ty = 45; ty <= 66; ty++) {
+      for (tx = 56; tx <= 69; tx++) {
         if (g[ty][tx]) torsoMask[ty][tx] = true;
       }
     }
 
-    // 4. Tapered Athletic Front Legs (far leg offset & warmly shaded, near leg bright)
-    gThickLine(g, 69, 60, 72, 83, 4.0, 2.7, "crm_0");
-    gThickLine(g, 70, 61, 73, 82, 2.5, 1.7, "crm_1");
-    gEllipse(g, 74, 84, 4.3, 2.7, "crm_0");
-    gEllipse(g, 74.5, 83.2, 3.2, 1.9, "crm_1");
-    gPx(g, 75, 85, "out_taupe");
+    // 4a. Far (right) Sturdy Golden-Tan Front Leg
+    gThickLine(g, 70, 58, 73, 83, 4.9, 3.5, "tan_1");
+    gThickLine(g, 71, 59, 74, 82, 3.4, 2.4, "tan_2");
+    gThickLine(g, 72, 60, 74.5, 80, 1.6, 1.1, "tan_3");
+    gEllipse(g, 75, 84.5, 4.8, 2.9, "tan_1");
+    gEllipse(g, 75.5, 83.6, 3.8, 2.1, "tan_3");
+    gEllipse(g, 76.2, 83.2, 2.2, 1.2, "crm_2");
+    gPx(g, 75, 85.8, "out_umber");
+    gPx(g, 77.5, 85.5, "out_umber");
 
-    // Near front leg
-    gThickLine(g, 59, 59, 61, 84, 4.8, 3.0, "crm_1");
-    gThickLine(g, 60, 60, 62, 83, 3.5, 2.1, "crm_2");
-    gThickLine(g, 61, 61, 62.5, 81, 1.8, 1.1, "crm_3");
-    gThickLine(g, 56, 53, 59, 61, 4.6, 3.0, "tan_2");
-    gThickLine(g, 57, 54, 59.5, 59, 3.0, 2.0, "tan_3");
-    gEllipse(g, 60, 62, 3.2, 2.6, "crm_1");
-    // Near rounded paw with cute toe divisions
-    gEllipse(g, 63, 85, 4.8, 2.9, "crm_1");
-    gEllipse(g, 63.5, 84.2, 3.8, 2.1, "crm_2");
-    gEllipse(g, 64.5, 83.6, 2.1, 1.1, "crm_3");
-    gPx(g, 63, 86, "out_taupe");
-    gPx(g, 66, 86, "out_taupe");
-
-    // 4b. Silhouette-Fitted Body Outfits (painted right onto torso & upper shoulder)
+    // 4b. Body-Hugging Outfits
     var isBodyOutfit = (
       outfitId === "fit_rain" ||
       outfitId === "fit_lifevest" ||
@@ -538,28 +548,44 @@
       paintFittedTorsoOutfit(g, outfitId, torsoMask);
     }
 
-    // 5. Glowing Pink Collar & Gold Heart Tag (hugs neck snugly; covered only by sweater turtleneck)
+    // 4c. Near (left) Sturdy Golden-Tan Front Leg (emerges cleanly from armhole!)
+    gThickLine(g, 58, 57, 60.5, 84, 5.6, 3.8, "tan_1");
+    gThickLine(g, 59.2, 58, 61.5, 83, 4.3, 2.9, "tan_2");
+    gThickLine(g, 60.5, 59, 62.5, 81, 2.5, 1.6, "tan_3");
+    gThickLine(g, 61.5, 61, 63.0, 78, 1.1, 0.8, "tan_4");
+    if (!isBodyOutfit) {
+      gThickLine(g, 55, 52, 58.5, 60, 5.2, 3.8, "tan_2");
+      gThickLine(g, 56.5, 53, 59.5, 59, 3.4, 2.4, "tan_3");
+    }
+    gEllipse(g, 62.5, 85.2, 5.3, 3.1, "tan_2");
+    gEllipse(g, 63.2, 84.4, 4.2, 2.3, "tan_3");
+    gEllipse(g, 64.2, 83.8, 2.6, 1.4, "crm_2");
+    gPx(g, 64.8, 83.4, "crm_3");
+    gPx(g, 62.0, 86.6, "out_umber");
+    gPx(g, 65.2, 86.5, "out_umber");
+
+    // 5. Glowing Pink Collar & Gold Heart Tag
     if (outfitId !== "fit_sweater") {
-      for (i = 0; i <= 13; i++) {
-        var ct = i / 13.0;
-        var cx = 54 + ct * 15.8;
-        var cy = 40.5 + Math.sin(ct * Math.PI) * 3.8;
-        gEllipse(g, cx, cy, 1.85, 1.75, i < 4 ? "pnk_1" : "pnk_2");
-        if (i >= 4 && i <= 10) gPx(g, cx, cy - 1, "pnk_3");
+      for (i = 0; i <= 14; i++) {
+        var ct = i / 14.0;
+        var cx = 53 + ct * 18.0;
+        var cy = 39.5 + Math.sin(ct * Math.PI) * 4.2;
+        gEllipse(g, cx, cy, 1.9, 1.8, i < 4 ? "pnk_1" : "pnk_2");
+        if (i >= 4 && i <= 11) gPx(g, cx, cy - 1, "pnk_3");
         gPx(g, cx, cy + 1.8, "pnk_0");
       }
-      gPx(g, 67, 44, "tag_0");
-      gEllipse(g, 67, 46.5, 2.0, 2.1, "tag_0");
-      gEllipse(g, 67, 46.0, 1.4, 1.5, "tag_1");
-      gPx(g, 66.5, 45.2, "tag_2");
+      gPx(g, 66, 43.8, "tag_0");
+      gEllipse(g, 66, 46.4, 2.1, 2.2, "tag_0");
+      gEllipse(g, 66, 45.9, 1.5, 1.6, "tag_1");
+      gPx(g, 65.5, 45.1, "tag_2");
     }
 
-    // 5b. Plaid Bandana (draped triangular neckerchief over chest ruff)
+    // 5b. Plaid Bandana
     if (outfitId === "fit_plaid") {
       for (var by = 43; by <= 61; by++) {
         var prog = (by - 43) / 18.0;
         var bx0 = Math.round(57 + prog * 8.5);
-        var bx1 = Math.round(73 - prog * 5.0);
+        var bx1 = Math.round(74 - prog * 5.0);
         for (var bx = bx0; bx <= bx1; bx++) {
           var isNavy = ((bx % 5) === 0) || ((by % 5) === 0);
           var isGold = ((bx % 5) === 2 && (by % 5) === 2);
@@ -567,140 +593,156 @@
           gPx(g, bx, by, pc);
         }
       }
-      // Subtle knot tuck on left neck
       gEllipse(g, 56, 43.5, 2.2, 1.8, "pl_0");
       gPx(g, 56, 43, "pl_1");
     }
 
-    // 6. Connected Wedge-Shaped Head + Forehead Stop + Tapered Dark Charcoal Muzzle
-    var hx = 64, hy = 26;
+    // 6. Three-Quarter Head: Both Folded Dark-Tipped Ears, Broad Golden Forehead,
+    //    Warm Mostly-Tan Muzzle with Charcoal Nose, and Happy Slightly-Open Smile
+    var hx = 63, hy = 25;
 
-    // Far-side soft floppy ear peeking cleanly from upper-right skull
-    gEllipse(g, hx + 8.5, hy - 5.5, 3.6, 4.2, "tan_1");
-    gEllipse(g, hx + 9.5, hy - 3.5, 2.8, 3.4, "tan_0");
-    gEllipse(g, hx + 8.0, hy - 6.8, 2.4, 2.0, "tan_2");
-
-    // Main golden-tan cranium
-    gEllipse(g, hx, hy, 12.2, 10.6, "tan_1");
-    gEllipse(g, hx - 0.5, hy - 1.0, 11.0, 9.4, "tan_2");
-    gEllipse(g, hx - 1.5, hy - 4.0, 8.2, 5.2, "tan_3");
-    gEllipse(g, hx - 2.0, hy - 6.6, 5.0, 2.5, "tan_4");
-
-    // Fluffy cream cheek & jaw ruff
-    gEllipse(g, hx - 0.5, hy + 5.6, 9.2, 4.6, "crm_1");
-    gEllipse(g, hx + 1.0, hy + 4.8, 7.6, 3.6, "crm_2");
-    gEllipse(g, hx + 2.5, hy + 4.2, 4.5, 2.0, "crm_3");
-
-    // Forehead stop & tapered charcoal shepherd muzzle
-    gEllipse(g, hx + 8.5, hy + 1.8, 5.4, 4.6, "tan_2");
-    gEllipse(g, hx + 9.5, hy + 2.2, 4.8, 4.0, "tan_1");
-    gThickLine(g, hx + 10.0, hy + 2.2, hx + 17.5, hy + 3.8, 4.8, 3.0, "muz_1");
-    gThickLine(g, hx + 9.8,  hy + 0.8, hx + 16.5, hy + 2.2, 3.0, 1.7, "muz_2");
-    gThickLine(g, hx + 8.5,  hy + 6.5, hx + 14.5, hy + 6.8, 1.6, 1.0, "crm_1");
-    for (var mxb = hx + 10; mxb < hx + 16; mxb++) {
-      gPx(g, mxb, hy + 0.6 + (mxb - (hx + 10)) * 0.22, "muz_3");
+    // 6a. Far (right) Folded Ear — perched high & outward with clear separation above muzzle!
+    for (i = 0; i < 13; i++) {
+      var rf = i / 12.0;
+      var rx = hx + 7.5 + rf * 9.6 + Math.sin(rf * Math.PI) * 1.4;
+      var ry = hy - 9.2 + rf * 4.6 + Math.pow(rf, 2) * 1.8;
+      var rrad = 3.7 * (1.0 - rf * 0.44);
+      var rcol = rf < 0.38 ? "tan_2" : (rf < 0.62 ? "tan_1" : (rf < 0.82 ? "sad_2" : "sad_1"));
+      gEllipse(g, rx, ry, rrad, rrad * 0.86, rcol);
+      if (rf > 0.76) gEllipse(g, rx + 0.6, ry + 0.4, rrad * 0.55, rrad * 0.48, "sad_0");
+      if (rf < 0.40) gPx(g, rx, ry - 1.2, "tan_3");
     }
-    // Wet black nose tip with shine
-    gEllipse(g, hx + 18.5, hy + 3.0, 2.6, 2.2, "muz_0");
-    gPx(g, hx + 17.5, hy + 1.8, "muz_3");
-    gPx(g, hx + 18.5, hy + 1.6, "eye_2");
 
-    // Mouth / smile & shaped happy tongue
+    // 6b. Broad Golden-Tan Cranium
+    gEllipse(g, hx, hy, 12.6, 10.8, "tan_1");
+    gEllipse(g, hx - 0.3, hy - 1.0, 11.4, 9.6, "tan_2");
+    gEllipse(g, hx - 0.5, hy - 4.0, 8.6, 5.4, "tan_3");
+    gEllipse(g, hx - 0.8, hy - 6.8, 5.4, 2.5, "tan_4");
+    gEllipse(g, hx - 5.2, hy - 4.2, 2.4, 1.6, "sad_3");
+    gEllipse(g, hx + 7.6, hy - 4.4, 1.8, 1.3, "sad_3");
+
+    // 6c. Fluffy Cream Cheeks & Jawline
+    gEllipse(g, hx + 0.5, hy + 5.6, 10.2, 4.8, "crm_1");
+    gEllipse(g, hx + 1.5, hy + 4.8, 8.6, 3.8, "crm_2");
+    gEllipse(g, hx + 2.5, hy + 4.2, 5.2, 2.2, "crm_3");
+
+    // 6d. Natural Shepherd-Mix Muzzle: deep at face, mostly golden-tan, dark charcoal at nose & tip
+    gEllipse(g, hx + 7.8, hy + 2.6, 6.2, 5.0, "tan_2");
+    gEllipse(g, hx + 7.0, hy + 1.6, 4.8, 3.8, "tan_3");
+    gThickLine(g, hx + 8.5, hy + 2.4, hx + 13.8, hy + 3.2, 4.5, 3.2, "tan_2");
+    gThickLine(g, hx + 8.2, hy + 1.2, hx + 13.0, hy + 2.0, 2.8, 1.8, "tan_3");
+    gEllipse(g, hx + 6.8, hy + 5.0, 4.2, 2.5, "crm_2");
+    // Soft charcoal-sable transition just behind the nose
+    gEllipse(g, hx + 13.2, hy + 3.0, 2.8, 2.4, "sad_3");
+    gEllipse(g, hx + 14.2, hy + 3.1, 2.6, 2.2, "muz_2");
+    // Crisp dark charcoal nose tip & front muzzle pad
+    gEllipse(g, hx + 15.0, hy + 3.1, 2.5, 2.1, "muz_1");
+    gEllipse(g, hx + 15.7, hy + 2.6, 2.3, 1.8, "muz_0");
+    gPx(g, hx + 14.8, hy + 1.7, "muz_3");
+    gPx(g, hx + 15.6, hy + 1.6, "eye_2");
+
+    // 6e. Slightly Open Happy Mouth & Cute Pink Tongue
+    gThickLine(g, hx + 6.8, hy + 5.6, hx + 14.6, hy + 5.7, 1.1, 0.9, "muz_0");
+    gPx(g, hx + 6.0, hy + 4.9, "muz_0");
     if (happy) {
-      gThickLine(g, hx + 10, hy + 5.8, hx + 16.5, hy + 5.8, 1.5, 1.0, "muz_0");
-      gThickLine(g, hx + 12.5, hy + 6.8, hx + 15.0, hy + 10.6, 2.4, 1.9, "tng_0");
-      gThickLine(g, hx + 12.5, hy + 6.8, hx + 14.8, hy + 10.0, 1.8, 1.4, "tng_1");
-      gPx(g, hx + 12.5, hy + 7.5, "tng_2");
-      gPx(g, hx + 13.5, hy + 8.5, "tng_2");
-      gPx(g, hx + 13.8, hy + 7.8, "tng_0");
+      gEllipse(g, hx + 10.6, hy + 6.9, 3.4, 2.0, "muz_0");
+      gThickLine(g, hx + 10.0, hy + 7.0, hx + 12.2, hy + 10.8, 2.3, 1.8, "tng_0");
+      gThickLine(g, hx + 10.0, hy + 7.0, hx + 12.0, hy + 10.2, 1.7, 1.3, "tng_1");
+      gPx(g, hx + 10.0, hy + 7.8, "tng_2");
+      gPx(g, hx + 10.8, hy + 8.8, "tng_2");
     } else {
-      for (var mx = hx + 10; mx < hx + 17; mx++) {
-        gPx(g, mx, hy + 6.0 - (mx === hx + 10 ? 0.5 : 0), "muz_0");
-      }
-      gPx(g, hx + 9, hy + 5.0, "muz_0");
+      gEllipse(g, hx + 10.8, hy + 6.5, 2.8, 1.4, "muz_0");
+      gEllipse(g, hx + 11.2, hy + 7.8, 1.9, 1.7, "tng_0");
+      gEllipse(g, hx + 11.1, hy + 7.6, 1.3, 1.2, "tng_1");
+      gPx(g, hx + 10.8, hy + 7.3, "tng_2");
     }
+    gEllipse(g, hx + 8.8, hy + 8.5, 2.8, 1.3, "crm_1");
+    gPx(g, hx + 8.2, hy + 8.3, "crm_2");
 
-    // Expressive, friendly warm-amber eye with crisp catchlight
-    var ex = hx + 5, ey = hy - 1;
+    // 6f. Both Expressive Warm-Brown Eyes (Three-Quarter View)
+    var exL = hx + 1.2, eyL = hy - 1.0;
+    var exR = hx + 8.8, eyR = hy - 1.2;
     if (happy) {
-      var arc = [[-3, 1], [-2, 0], [-1, -1], [0, -1], [1, 0], [2, 1]];
-      for (i = 0; i < arc.length; i++) {
-        gPx(g, ex + arc[i][0], ey + arc[i][1], "eye_0");
-        gPx(g, ex + arc[i][0], ey + arc[i][1] + 1, "eye_0");
+      var arcL = [[-2, 1], [-1, 0], [0, -1], [1, -1], [2, 0], [3, 1]];
+      for (i = 0; i < arcL.length; i++) {
+        gPx(g, exL + arcL[i][0], eyL + arcL[i][1], "eye_0");
+        gPx(g, exL + arcL[i][0], eyL + arcL[i][1] + 1, "eye_0");
+      }
+      var arcR = [[-2, 1], [-1, 0], [0, -1], [1, 0], [2, 1]];
+      for (i = 0; i < arcR.length; i++) {
+        gPx(g, exR + arcR[i][0], eyR + arcR[i][1], "eye_0");
+        gPx(g, exR + arcR[i][0], eyR + arcR[i][1] + 1, "eye_0");
       }
     } else if (blink) {
-      for (var dx = -3; dx <= 2; dx++) gPx(g, ex + dx, ey + 1, "eye_0");
+      for (var dxL = -2; dxL <= 2; dxL++) gPx(g, exL + dxL, eyL + 1, "eye_0");
+      for (var dxR = -2; dxR <= 1; dxR++) gPx(g, exR + dxR, eyR + 1, "eye_0");
     } else {
-      gEllipse(g, ex, ey, 2.8, 3.0, "eye_0");
-      gPx(g, ex + 1, ey + 1, "eye_1");
-      gPx(g, ex,     ey + 2, "eye_1");
-      gPx(g, ex + 1, ey + 2, "eye_1");
-      gPx(g, ex - 1, ey - 1, "eye_2");
-      gPx(g, ex - 1, ey,     "eye_2");
-      gPx(g, ex,     ey - 1, "eye_2");
-    }
-    // Cute soft eyebrow tuft
-    gEllipse(g, ex - 1, ey - 5, 2.3, 1.1, "tan_4");
-    gPx(g, ex, ey - 5, "crm_3");
+      gEllipse(g, exL, eyL, 2.8, 2.9, "eye_0");
+      gPx(g, exL + 1, eyL + 1, "eye_1");
+      gPx(g, exL,     eyL + 2, "eye_1");
+      gPx(g, exL - 1, eyL - 1, "eye_2");
+      gPx(g, exL - 1, eyL,     "eye_2");
+      gPx(g, exL,     eyL - 1, "eye_2");
 
-    // Near-side WIDE, SOFT, SIDE-FOLDED FLOPPY EAR with clean fold crease
+      gEllipse(g, exR, eyR, 2.2, 2.6, "eye_0");
+      gPx(g, exR,     eyR + 1, "eye_1");
+      gPx(g, exR - 1, eyR - 1, "eye_2");
+      gPx(g, exR,     eyR - 1, "eye_2");
+    }
+    gEllipse(g, exL - 0.5, eyL - 4.5, 2.1, 1.0, "tan_4");
+    gPx(g, exL, eyL - 4.5, "crm_3");
+    gEllipse(g, exR - 0.5, eyR - 4.2, 1.6, 0.9, "tan_4");
+
+    // 6g. Near (left) Wide Side-Folded Ear with Dark Charcoal-Sable Tip!
     for (i = 0; i < 12; i++) {
       var es = i / 11.0;
-      var cxs = hx - 6.8 - Math.sin(es * Math.PI * 0.7) * 3.0;
-      var cys = hy - 4.0 + es * 12.2;
+      var cxs = hx - 7.8 - Math.sin(es * Math.PI * 0.7) * 2.8;
+      var cys = hy - 4.5 + es * 12.0;
       gEllipse(g, cxs + 1.6, cys + 0.5, 1.6, 1.5, "tan_0");
     }
-    gEllipse(g, hx - 7.0, hy - 6.2, 5.0, 3.8, "tan_2");
-    gEllipse(g, hx - 7.0, hy - 7.5, 3.8, 2.2, "tan_3");
+    gEllipse(g, hx - 7.6, hy - 6.8, 4.8, 3.6, "tan_2");
+    gEllipse(g, hx - 7.6, hy - 8.0, 3.6, 2.1, "tan_3");
     for (i = 0; i < 15; i++) {
       var ef = i / 14.0;
-      var fx = hx - 9.2 - Math.sin(ef * Math.PI * 0.85) * 4.8;
-      var fy = hy - 5.2 + ef * 14.8;
-      var rad = 4.2 * (1.0 - ef * 0.40);
-      var ecol = ef < 0.58 ? "tan_2" : (ef < 0.84 ? "tan_1" : "sad_2");
+      var fx = hx - 9.8 - Math.sin(ef * Math.PI * 0.85) * 4.8;
+      var fy = hy - 5.6 + ef * 14.6;
+      var rad = 4.2 * (1.0 - ef * 0.38);
+      var ecol = ef < 0.38 ? "tan_2" : (ef < 0.62 ? "tan_1" : (ef < 0.82 ? "sad_2" : "sad_1"));
       gEllipse(g, fx, fy, rad, rad * 0.86, ecol);
-      if (ef < 0.52) gPx(g, fx - rad * 0.35, fy - 1, "tan_3");
-      gPx(g, fx + rad * 0.82, fy + 0.5, "tan_0");
+      if (ef < 0.40) gPx(g, fx - rad * 0.35, fy - 1, "tan_3");
+      if (ef > 0.76) gEllipse(g, fx - 0.4, fy + 0.6, rad * 0.55, rad * 0.5, "sad_0");
+      gPx(g, fx + rad * 0.82, fy + 0.5, ef > 0.65 ? "sad_0" : "tan_0");
     }
 
-    // 7. Fitted Headwear (drawn cleanly onto skull crown above ears)
+    // 7. Fitted Headwear (sits neatly on skull crown between both folded ears)
     if (outfitId === "fit_beanie") {
-      // Forest-green ribbed knit beanie hugging skull crown + cream pom-pom
-      gEllipse(g, hx - 0.5, hy - 10.5, 10.8, 6.2, "bn_1");
-      gEllipse(g, hx - 1.2, hy - 11.8, 8.8, 4.4, "bn_2");
-      gEllipse(g, hx - 2.0, hy - 13.0, 5.2, 2.2, "bn_3");
-      // Vertical knit ribs
-      for (var rx = hx - 8; rx <= hx + 7; rx += 3) {
-        gThickLine(g, rx, hy - 14.5, rx + 0.6, hy - 8.5, 0.5, 0.5, "bn_0");
+      gEllipse(g, hx - 0.2, hy - 10.6, 10.6, 6.0, "bn_1");
+      gEllipse(g, hx - 0.8, hy - 11.9, 8.6, 4.2, "bn_2");
+      gEllipse(g, hx - 1.5, hy - 13.0, 5.0, 2.2, "bn_3");
+      for (var rxB = hx - 8; rxB <= hx + 7; rxB += 3) {
+        gThickLine(g, rxB, hy - 14.4, rxB + 0.5, hy - 8.6, 0.5, 0.5, "bn_0");
       }
-      // Folded ribbed cuff hugging brow & ear bases
       for (i = 0; i <= 16; i++) {
         var bt = i / 16.0;
-        var bnx = (hx - 10.5) + bt * 20.5;
-        var bny = (hy - 7.8) + Math.sin(bt * Math.PI) * 1.6;
-        gEllipse(g, bnx, bny, 1.4, 2.0, (i % 2 === 0) ? "bn_1" : "bn_0");
+        var bnx = (hx - 10.2) + bt * 20.2;
+        var bny = (hy - 8.0) + Math.sin(bt * Math.PI) * 1.5;
+        gEllipse(g, bnx, bny, 1.4, 1.9, (i % 2 === 0) ? "bn_1" : "bn_0");
         gPx(g, bnx, bny - 1.3, "bn_2");
       }
-      // Fluffy cream pom-pom on top
-      gEllipse(g, hx - 1.5, hy - 17.5, 3.6, 3.3, "crm_1");
-      gEllipse(g, hx - 2.0, hy - 18.0, 2.8, 2.5, "crm_2");
-      gEllipse(g, hx - 2.6, hy - 18.8, 1.5, 1.3, "crm_3");
+      gEllipse(g, hx - 1.0, hy - 17.4, 3.5, 3.2, "crm_1");
+      gEllipse(g, hx - 1.5, hy - 17.9, 2.7, 2.4, "crm_2");
+      gEllipse(g, hx - 2.1, hy - 18.7, 1.4, 1.2, "crm_3");
     } else if (outfitId === "fit_cap") {
-      // Crisp white-and-navy Captain's Cap with visor & gold anchor badge
-      // White crown
-      gEllipse(g, hx - 0.5, hy - 12.2, 11.2, 4.2, "cp_2");
-      gEllipse(g, hx - 1.0, hy - 13.2, 9.6, 3.0, "cp_3");
-      // Navy band
-      gThickLine(g, hx - 9.5, hy - 9.0, hx + 9.2, hy - 8.6, 2.3, 2.2, "cp_0");
-      gThickLine(g, hx - 8.5, hy - 9.8, hx + 8.5, hy - 9.4, 1.0, 1.0, "cp_1");
-      // Gold braid & anchor emblem on center-front
-      gThickLine(g, hx - 7.5, hy - 7.6, hx + 8.5, hy - 7.3, 0.7, 0.7, "tag_1");
-      gEllipse(g, hx + 2.5, hy - 10.6, 2.1, 2.0, "tag_1");
-      gPx(g, hx + 2.5, hy - 11.2, "tag_2");
-      gPx(g, hx + 2.5, hy - 9.8, "tag_0");
-      // Curved glossy dark visor jutting out over brow
-      gThickLine(g, hx + 3.0, hy - 7.2, hx + 16.5, hy - 5.2, 2.0, 1.2, "cp_0");
-      gThickLine(g, hx + 5.0, hy - 7.6, hx + 14.5, hy - 6.0, 0.9, 0.7, "cp_1");
+      gEllipse(g, hx - 0.2, hy - 12.2, 11.0, 4.1, "cp_2");
+      gEllipse(g, hx - 0.8, hy - 13.2, 9.4, 2.9, "cp_3");
+      gThickLine(g, hx - 9.2, hy - 9.1, hx + 9.2, hy - 8.7, 2.2, 2.1, "cp_0");
+      gThickLine(g, hx - 8.2, hy - 9.9, hx + 8.4, hy - 9.5, 1.0, 1.0, "cp_1");
+      gThickLine(g, hx - 7.2, hy - 7.7, hx + 8.5, hy - 7.4, 0.7, 0.7, "tag_1");
+      gEllipse(g, hx + 2.8, hy - 10.6, 2.0, 1.9, "tag_1");
+      gPx(g, hx + 2.8, hy - 11.2, "tag_2");
+      gPx(g, hx + 2.8, hy - 9.8, "tag_0");
+      gThickLine(g, hx + 2.5, hy - 7.3, hx + 15.8, hy - 5.4, 1.9, 1.2, "cp_0");
+      gThickLine(g, hx + 4.5, hy - 7.7, hx + 14.0, hy - 6.1, 0.9, 0.7, "cp_1");
     }
 
     applySelOut(g);
@@ -1641,6 +1683,50 @@
     // 9. Crisp 2x integer scale to output canvas (576x324)
     this.ctx.imageSmoothingEnabled = false;
     this.ctx.drawImage(this.vcan, 0, 0, VW, VH, 0, 0, this.canvas.width, this.canvas.height);
+  };
+
+  // Hit-test pointer coordinates against Charlotte's sprite silhouette + modest padding
+  ShackPixelEngine.prototype.hitTestCharlotte = function (clientX, clientY) {
+    if (!this.canvas) return false;
+    var rect = this.canvas.getBoundingClientRect();
+    if (!rect || rect.width <= 0 || rect.height <= 0) return false;
+    var vx = ((clientX - rect.left) / rect.width) * VW;
+    var vy = ((clientY - rect.top) / rect.height) * VH;
+
+    var lx = Math.round(vx - 86);
+    var ly = Math.round(vy - 58);
+    var pad = 6;
+    if (lx < -pad || lx >= DOG_W + pad || ly < -pad || ly >= DOG_H + pad) {
+      return false;
+    }
+
+    if (!this._hitMask) {
+      var baseSprite = this._getCharlotteSprite("fit_collar", false, false, 0);
+      var sctx = baseSprite.getContext("2d");
+      var img = sctx.getImageData(0, 0, DOG_W, DOG_H).data;
+      var mask = new Uint8Array(DOG_W * DOG_H);
+      for (var p = 0; p < DOG_W * DOG_H; p++) {
+        if (img[p * 4 + 3] > 20) mask[p] = 1;
+      }
+      this._hitMask = mask;
+    }
+
+    var x0 = Math.max(0, lx - pad);
+    var x1 = Math.min(DOG_W - 1, lx + pad);
+    var y0 = Math.max(0, ly - pad);
+    var y1 = Math.min(DOG_H - 1, ly + pad);
+    var r2 = pad * pad;
+    for (var yy = y0; yy <= y1; yy++) {
+      var dy = yy - ly;
+      var row = yy * DOG_W;
+      for (var xx = x0; xx <= x1; xx++) {
+        var dx = xx - lx;
+        if (dx * dx + dy * dy <= r2 && this._hitMask[row + xx]) {
+          return true;
+        }
+      }
+    }
+    return false;
   };
 
   global.ShackPixelEngine = ShackPixelEngine;

@@ -444,6 +444,7 @@
     if (state.shackOpen) {
       var s3 = ensureShack3D();
       if (s3) s3.render(save, state.time, state.shackPetAnim, dt);
+      return;
     }
 
     // Update Boat Physics & Cove Proximity
@@ -690,6 +691,8 @@
   function closeShack() {
     state.shackOpen = false;
     shackModal.classList.add("hidden");
+    renderMinimap();
+    scene3d.updateAndRender(0.016, state, save);
     syncUI();
   }
 
@@ -851,7 +854,10 @@
   });
   shackCanvas.addEventListener("pointerdown", function (e) {
     e.preventDefault();
-    petCharlotte(true);
+    var s3 = ensureShack3D();
+    if (!s3 || !s3.hitTestCharlotte || s3.hitTestCharlotte(e.clientX, e.clientY)) {
+      petCharlotte(true);
+    }
   });
 
   for (var si = 0; si < shackTabs.length; si++) {
