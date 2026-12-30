@@ -685,6 +685,7 @@
     shackMsg.textContent = "TAP CHARLOTTE TO PET • TOYS BOOST BIG FISH!";
     renderShackShop();
     var s3 = ensureShack3D();
+    if (s3 && s3.retryFailedAssets) s3.retryFailedAssets();
     if (s3) s3.render(save, state.time, state.shackPetAnim, 0.016);
   }
 

@@ -85,6 +85,29 @@
   }
 
   // Load relative to this script so the game also works below /charlotte-fishing/.
+  var CHARLOTTE_RETRY_MS = 5000;
+  var charlotteRetryCheck = Date.now();
+
+  function loadCharlotteImage(entry) {
+    var img = new Image();
+    entry.image = img;
+    entry.loading = true;
+    // The shack render loop picks up newly loaded images on its next frame.
+    img.onload = function () {
+      entry.loaded = true;
+      entry.failed = false;
+      entry.loading = false;
+    };
+    img.onerror = function () {
+      entry.loaded = false;
+      entry.failed = true;
+      entry.loading = false;
+      console.error("Could not load Charlotte image: " + img.src);
+    };
+    var retry = entry.attempts++;
+    img.src = charlotteBase + entry.file + "?v=" + CHARLOTTE_ASSET_VERSION + (retry ? "&retry=" + retry : "");
+  }
+
   function loadCharlotteAssets() {
     var groups = [
       { type: "frames", files: CHARLOTTE_FRAMES },
@@ -92,17 +115,19 @@
     ];
     groups.forEach(function (group) {
       Object.keys(group.files).forEach(function (id) {
-        var img = new Image();
-        var entry = { image: img, loaded: false };
+        var entry = { image: null, file: group.files[id], loaded: false, failed: false, loading: false, attempts: 0 };
         charlotteImages[group.type][id] = entry;
-        // The shack render loop picks up newly loaded images on its next frame.
-        img.onload = function () {
-          entry.loaded = true;
-        };
-        img.onerror = function () {
-          console.error("Could not load Charlotte image: " + img.src);
-        };
-        img.src = charlotteBase + group.files[id] + "?v=" + CHARLOTTE_ASSET_VERSION;
+        loadCharlotteImage(entry);
+      });
+    });
+  }
+
+  function retryFailedCharlotteAssets() {
+    charlotteRetryCheck = Date.now();
+    [charlotteImages.frames, charlotteImages.outfits].forEach(function (group) {
+      Object.keys(group).forEach(function (id) {
+        var entry = group[id];
+        if (entry.failed && !entry.loading) loadCharlotteImage(entry);
       });
     });
   }
@@ -150,22 +175,54 @@
     this._bakeCabinBackdrop();
   }
 
-  ShackPixelEngine.prototype._getCharlotteSprite = function (outfitId, frame) {
+  ShackPixelEngine.prototype.retryFailedAssets = function () {
+    retryFailedCharlotteAssets();
+  };
+
+  ShackPixelEngine.prototype._resolveCharlotte = function (outfitId, frame) {
     var outfit = normalizeOutfit(outfitId);
     var base = charlotteImages.frames[frame];
-    if (!base || !base.loaded) return null;
+    if (!base || !base.loaded) {
+      if (base && !base.failed) return null;
+      var candidates = frame.indexOf("petted-") === 0
+        ? ["idle-0", "petted-0", "petted-1", "petted-2"]
+        : ["idle-0", "idle-1", "idle-2"];
+      candidates = candidates.concat(Object.keys(CHARLOTTE_FRAMES));
+      base = null;
+      for (var i = 0; i < candidates.length; i++) {
+        var candidate = charlotteImages.frames[candidates[i]];
+        if (candidate && candidate.loaded) {
+          base = candidate;
+          frame = candidates[i];
+          break;
+        }
+      }
+      if (!base) return null;
+    }
     var overlay = charlotteImages.outfits[outfit];
-    // Wait for both layers so the equipped outfit appears with Charlotte.
-    if (!overlay || !overlay.loaded) return null;
-    var key = frame + "|" + outfit;
+    // Wait for both layers during the initial load; if the outfit fails, show
+    // the base dog until a retry succeeds.
+    if (overlay && overlay.loaded) {
+      return { base: base, overlay: overlay, key: frame + "|" + outfit };
+    }
+    if (!overlay || overlay.failed) {
+      return { base: base, overlay: null, key: frame + "|base-only" };
+    }
+    return null;
+  };
+
+  ShackPixelEngine.prototype._getCharlotteSprite = function (outfitId, frame) {
+    var resolved = this._resolveCharlotte(outfitId, frame);
+    if (!resolved) return null;
+    var key = resolved.key;
     if (!hasOwn(this.spriteCache, key)) {
       var c = document.createElement("canvas");
       c.width = DOG_W;
       c.height = DOG_H;
       var cctx = c.getContext("2d", { willReadFrequently: true });
       cctx.imageSmoothingEnabled = false;
-      cctx.drawImage(base.image, 0, 0);
-      cctx.drawImage(overlay.image, 0, 0);
+      cctx.drawImage(resolved.base.image, 0, 0);
+      if (resolved.overlay) cctx.drawImage(resolved.overlay.image, 0, 0);
       this.spriteCache[key] = c;
     }
     return this.spriteCache[key];
@@ -520,11 +577,20 @@
   };
 
   ShackPixelEngine.prototype.spawnHearts = function () {
-    for (var i = 0; i < 7; i++) {
+    // Start beside and above Charlotte's head, drifting outward and upward.
+    var starts = [
+      [123, 75, -1], [177, 75, 1],
+      [119, 86, -1], [181, 86, 1],
+      [125, 65, -1], [176, 65, 1],
+      [151, 51,  0]
+    ];
+    for (var i = 0; i < starts.length; i++) {
+      var start = starts[i];
+      var side = start[2];
       this.hearts.push({
-        x: 144 + (Math.random() - 0.5) * 44,
-        y: 76 + (Math.random() - 0.5) * 12,
-        vx: (Math.random() - 0.5) * 10,
+        x: start[0] + side * Math.random() * 2,
+        y: start[1] - Math.random() * 2,
+        vx: side * (3 + Math.random() * 3),
         vy: -(10 + Math.random() * 8),
         life: 0,
         maxLife: 1.65 + Math.random() * 0.65
@@ -966,6 +1032,7 @@
   // MAIN RENDER LOOP (only called while Shack modal is open)
   // =========================================================================
   ShackPixelEngine.prototype.render = function (save, time, petAnim, dt) {
+    if (Date.now() - charlotteRetryCheck >= CHARLOTTE_RETRY_MS) retryFailedCharlotteAssets();
     var stepDt = Math.min(0.05, dt || 0.016);
     var elapsedMs = stepDt * 1000;
     if (petAnim > 0.1 && this.lastPetAnim <= 0.1) this.spawnHearts();
@@ -1042,7 +1109,9 @@
 
     // 7. Charlotte Sprite (~88px tall = ~55% of 162px cabin height!)
     // The composite contains the delivered frame followed by its outfit overlay.
+    var resolved = this._resolveCharlotte(outfitId, frame);
     var sprite = this._getCharlotteSprite(outfitId, frame);
+    this.currentSpriteKey = resolved ? resolved.key : null;
     this.currentFrame = frame;
     this.currentOutfit = outfitId;
     this.currentSprite = sprite;
@@ -1088,7 +1157,7 @@
     }
 
     if (!this._hitMasks) this._hitMasks = {};
-    var key = this.currentFrame + "|" + normalizeOutfit(this.currentOutfit);
+    var key = this.currentSpriteKey || (this.currentFrame + "|" + normalizeOutfit(this.currentOutfit));
     var mask;
     if (this.spriteCache && sprite === this.spriteCache[key] && hasOwn(this._hitMasks, key)) {
       mask = this._hitMasks[key];
