@@ -2,93 +2,16 @@
 (function (global) {
   "use strict";
 
-  var VERSION = "beaeb63338";
+  var VERSION = "v2-373e1afc54";
   var script = document.currentScript;
   var base = script && script.src
     ? new URL("../assets/title-screen/", script.src).href
     : "assets/title-screen/";
   var LOAD_TIMEOUT_MS = 5000;
   var LAYOUTS = {
-    "phonePortrait": {
-      "size": [
-        195,
-        422
-      ],
-      "phone": true,
-      "crop": [
-        16,
-        0,
-        195,
-        162
-      ],
-      "dest": [
-        0,
-        144
-      ],
-      "logo": [
-        24,
-        34
-      ],
-      "prompt": [
-        32,
-        376
-      ],
-      "variant": "tap",
-      "angler": [
-        34,
-        312
-      ],
-      "landing": [
-        158,
-        282
-      ],
-      "dog": {
-        "y": 355,
-        "xMin": 42,
-        "xMax": 153,
-        "startX": 48
-      }
-    },
-    "desktop": {
-      "size": [
-        256,
-        160
-      ],
-      "phone": false,
-      "crop": [
-        12,
-        0,
-        256,
-        160
-      ],
-      "dest": [
-        0,
-        0
-      ],
-      "logo": [
-        64,
-        4
-      ],
-      "prompt": [
-        82,
-        47
-      ],
-      "variant": "click",
-      "angler": [
-        54,
-        150
-      ],
-      "landing": [
-        158,
-        118
-      ],
-      "dog": {
-        "y": 156,
-        "xMin": 136,
-        "xMax": 214,
-        "startX": 142
-      }
-    }
+    phonePortrait: {"size":[195,422],"phone":true,"crop":[16,0,195,162],"dest":[0,132],"blend":[0,282],"reeds":null,"logo":[24,58],"prompt":[32,376],"variant":"tap","angler":[36,288],"landing":[140,271],"dog":{"y":352,"xMin":42,"xMax":153,"startX":48}},
+    desktop: {"size":[256,160],"phone":false,"crop":[12,0,256,160],"dest":[0,0],"blend":null,"reeds":[0,0],"logo":[64,6],"prompt":[100,72],"variant":"click","angler":[42,148],"landing":[120,131],"dog":{"y":156,"xMin":166,"xMax":198,"startX":170}},
+    touchLandscape: {"size":[256,160],"phone":false,"crop":[12,0,256,160],"dest":[0,0],"blend":null,"reeds":[0,0],"logo":[64,6],"prompt":[106,72],"variant":"tapLight","angler":[42,148],"landing":[120,131],"dog":{"y":156,"xMin":166,"xMax":198,"startX":170}}
   };
   var ANGLER = [[180,75,32],[140,51,4],[220,-3,17],[85,67,8],[105,82,30],[140,81,51],[150,78,34],[260,75,32]];
   var TAILS = ["low", "raise", "curled", "lower"];
@@ -99,9 +22,12 @@
     angler: "angler-cast-sheet.png",
     dog: "charlotte-walk-sheet.png",
     splash: "splash-sheet.png",
+    reeds: "desktop-reed-overlay-sheet.png",
     logo: "title-logo.png",
     tap: "prompt-tap.png",
     tapPulse: "prompt-tap-pulse.png",
+    tapLight: "prompt-tap-light.png",
+    tapLightPulse: "prompt-tap-light-pulse.png",
     click: "prompt-click.png",
     clickPulse: "prompt-click-pulse.png",
     phoneBg: "bg-ext-phone-195x422.png",
@@ -157,7 +83,7 @@
     if (!active) return;
     var w = global.innerWidth;
     var h = global.innerHeight;
-    var next = h > w ? LAYOUTS.phonePortrait : LAYOUTS.desktop;
+    var next = h > w ? LAYOUTS.phonePortrait : (coarsePointer && coarsePointer.matches ? LAYOUTS.touchLandscape : LAYOUTS.desktop);
     if (layout !== next) {
       if (!layout) {
         dog.x = next.dog.startX;
@@ -250,8 +176,8 @@
       cx = (start[0] + end[0]) / 2;
       cy = (start[1] + end[1]) / 2 - 16;
     } else {
-      cx = start[0] + 0.55 * (end[0] - start[0]);
-      cy = start[1] + 0.78 * (end[1] - start[1]);
+      cx = start[0] + 0.42 * (end[0] - start[0]);
+      cy = start[1] + 0.86 * (end[1] - start[1]);
     }
     var points = {};
     var px0 = start[0], py0 = start[1];
@@ -263,7 +189,7 @@
       bresenham(points, px0, py0, x, y);
       px0 = x; py0 = y;
     }
-    ctx.fillStyle = "rgba(216, 212, 204, " + (175 / 255) + ")";
+    ctx.fillStyle = "rgba(216, 212, 204, " + (185 / 255) + ")";
     Object.keys(points).forEach(function (key) {
       var p = points[key];
       ctx.fillRect(p[0], p[1], 1, 1);
@@ -283,7 +209,8 @@
       (bg % 4) * 288 + L.crop[0], Math.floor(bg / 4) * 162 + L.crop[1],
       L.crop[2], L.crop[3],
       L.dest[0], L.dest[1], L.crop[2], L.crop[3]);
-    if (L.phone) ctx.drawImage(images.blend, 0, 294);
+    if (L.phone) ctx.drawImage(images.blend, L.blend[0], L.blend[1]);
+    if (L.reeds) sheet(images.reeds, 256, 160, 4, bg % 4, Math.floor(bg / 4), L.reeds[0], L.reeds[1]);
 
     var af = 0;
     if (cycle >= 400) {
@@ -311,7 +238,7 @@
       var splash = Math.floor((cycle - 1260) / 90);
       sheet(images.splash, 24, 20, 6, splash, 0, land[0] - 12, land[1] - 14);
     } else if (cycle >= 1800 && cycle < 4900) {
-      var bob = Math.floor(t / 720) % 2 === 0 ? -1 : 0;
+      var bob = Math.floor(t / 720) % 2 === 0 ? 0 : 1;
       fishingLine(tip, [land[0], land[1] + bob], false);
       // Reuse the bobber pixels from the final splash frame.
       ctx.drawImage(images.splash, 5 * 24 + 11, 12, 4, 4,
@@ -337,15 +264,8 @@
     var phase = (t % 1600) / 1600;
     var promptBob = phase >= 0.25 && phase < 0.75 ? -1 : 0;
     var pulse = phase >= 0.35 && phase < 0.65;
-    var landscapeTouch = !L.phone && !!(coarsePointer && coarsePointer.matches);
-    var useTap = L.variant === "tap" || landscapeTouch;
-    var prompt = useTap
-      ? (pulse ? images.tapPulse : images.tap)
-      : (pulse ? images.clickPulse : images.click);
-    // Center the touch plaque under the landscape logo, keeping native pixels.
-    var promptX = landscapeTouch ? 72 : L.prompt[0];
-    var promptY = landscapeTouch ? 46 : L.prompt[1];
-    ctx.drawImage(prompt, promptX, promptY + promptBob);
+    var prompt = images[L.variant + (pulse ? "Pulse" : "")];
+    ctx.drawImage(prompt, L.prompt[0], L.prompt[1] + promptBob);
 
     out.imageSmoothingEnabled = false;
     out.drawImage(native, 0, 0, canvas.width, canvas.height);
@@ -407,6 +327,12 @@
       } else if (e.type === "keyup") {
         delete heldKeys[key];
       }
+      return;
+    }
+    if (e.type === "keydown" && !e.repeat && guardEnabled && (key === "Space" || e.key === " ") &&
+        Math.min(typeof e.timeStamp === "number" && e.timeStamp > 0 ? e.timeStamp : performance.now(), performance.now()) < graceUntil) {
+      heldKeys[key] = true;
+      consume(e);
       return;
     }
     if (heldKeys[key]) {
@@ -585,7 +511,7 @@
     status: function () {
       return {
         active: active, ready: ready, running: !!raf, framesDrawn: framesDrawn,
-        elapsed: elapsed, layout: layout === LAYOUTS.phonePortrait ? "phonePortrait" : "desktop",
+        elapsed: elapsed, layout: Object.keys(LAYOUTS).filter(function (name) { return LAYOUTS[name] === layout; })[0],
         dog: { x: dog.x, dir: dog.dir, pause: dog.pause, walkMs: dog.walkMs }
       };
     },
