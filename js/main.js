@@ -62,12 +62,9 @@
   var pixelDpad = document.getElementById("pixelDpad");
   var dpadDirDot = document.getElementById("dpadDirDot");
   var pxDrive = document.getElementById("pxDrive");
-  var pxDriveBadge = document.getElementById("pxDriveBadge");
   var pxAnchor = document.getElementById("pxAnchor");
   var pxCast = document.getElementById("pxCast");
-  var pxCastBadge = document.getElementById("pxCastBadge");
   var pxPet = document.getElementById("pxPet");
-  var pxPetBadge = document.getElementById("pxPetBadge");
 
   var shackModal = document.getElementById("shackModal");
   var shackStats = document.getElementById("shackStats");
@@ -136,6 +133,115 @@
     syncUI();
   }
 
+  // =========================================================================
+  // PIXEL BUTTON ART — edit this single mapping when Artsy delivers new art.
+  // Files live in assets/boat-scene/ui/. Complete set from Artsy's boat-scene-buttons/buttons.json.
+  // Button dimensions are read automatically from each loaded image.
+  // =========================================================================
+  function buttonEntry(name, label) {
+    return {
+      phone: "btn-" + name + ".png",
+      desktop: "btn-" + name + "-desktop.png",
+      label: label
+    };
+  }
+  var PIXEL_BUTTON_ART = {
+    dir: "assets/boat-scene/ui/",
+    version: "65614adae3",
+    images: {
+      anchor:  buttonEntry("anchor", "Anchor"),
+      drive:   buttonEntry("drive", "Drive"),
+      cast:    buttonEntry("cast", "Hold to cast"),
+      pet:     buttonEntry("pet", "Pet Charlotte"),
+      release: buttonEntry("release", "Release to cast"),
+      casting: buttonEntry("casting", "Casting"),
+      reel:    buttonEntry("reel", "Hold to reel"),
+      hook:    buttonEntry("hook", "Set hook"),
+      keep:    buttonEntry("keep", "Keep catch"),
+      pullin:  buttonEntry("pullin", "Pull in line"),
+      twitch:  buttonEntry("twitch", "Twitch lure")
+    },
+    slots: {
+      anchor: {base: "anchor", key: "Space"},
+      drive:  {base: "drive", key: "B"},
+      cast:   {base: "cast", key: "Space"},
+      pet:    {base: "pet", key: "T"}
+    },
+    castPhases: {
+      idle: "cast",
+      casting: "release",
+      bb_fly: "casting",
+      bb_work: "reel",
+      strike: "hook",
+      reeling: "reel",
+      polaroid: "keep"
+    }
+  };
+  var pixelButtons = {anchor: pxAnchor, drive: pxDrive, cast: pxCast, pet: pxPet};
+  var pixelButtonImages = {};
+  var pixelButtonStates = {};
+
+  function pixelButtonUrl(file) {
+    return PIXEL_BUTTON_ART.dir + file + "?v=" + PIXEL_BUTTON_ART.version;
+  }
+
+  function setButtonAttr(el, name, value) {
+    if (el.getAttribute(name) !== value) el.setAttribute(name, value);
+  }
+
+  function renderPixelButton(slot) {
+    var el = pixelButtons[slot];
+    var action = pixelButtonStates[slot];
+    if (!el || !action) return;
+    var base = PIXEL_BUTTON_ART.slots[slot].base;
+    ["phone", "desktop"].forEach(function (device) {
+      var img = el.querySelector(".px-img-" + device);
+      if (!img) return;
+      var desired = pixelButtonImages[action + ":" + device];
+      var fallback = pixelButtonImages[base + ":" + device];
+      var chosen = desired && desired.loaded ? desired : fallback;
+      if (!chosen || !chosen.loaded) return;
+      // Reuse the existing image and button nodes so an active pointer stays captured.
+      if (img.getAttribute("src") !== chosen.url) img.setAttribute("src", chosen.url);
+      img.style.setProperty("--px-w", String(chosen.image.naturalWidth));
+      img.style.setProperty("--px-h", String(chosen.image.naturalHeight));
+    });
+  }
+
+  function setPixelButton(slot, action, label) {
+    var el = pixelButtons[slot];
+    if (!el) return;
+    pixelButtonStates[slot] = action;
+    var text = label || PIXEL_BUTTON_ART.images[action].label;
+    setButtonAttr(el, "aria-label", text);
+    setButtonAttr(el, "title", text + " (" + PIXEL_BUTTON_ART.slots[slot].key + ")");
+    if (el.dataset.action !== action) el.dataset.action = action;
+    if (action === "casting") setButtonAttr(el, "aria-disabled", "true");
+    else if (el.hasAttribute("aria-disabled")) el.removeAttribute("aria-disabled");
+    renderPixelButton(slot);
+  }
+
+  Object.keys(PIXEL_BUTTON_ART.images).forEach(function (action) {
+    ["phone", "desktop"].forEach(function (device) {
+      var file = PIXEL_BUTTON_ART.images[action][device];
+      if (!file) return;
+      var entry = {url: pixelButtonUrl(file), image: new Image(), loaded: false};
+      pixelButtonImages[action + ":" + device] = entry;
+      entry.image.onload = function () {
+        entry.loaded = entry.image.naturalWidth > 0 && entry.image.naturalHeight > 0;
+        Object.keys(pixelButtons).forEach(renderPixelButton);
+      };
+      entry.image.onerror = function () {
+        entry.loaded = false;
+        Object.keys(pixelButtons).forEach(renderPixelButton);
+      };
+      entry.image.src = entry.url;
+    });
+  });
+  Object.keys(pixelButtons).forEach(function (slot) {
+    if (pixelButtons[slot]) setPixelButton(slot, PIXEL_BUTTON_ART.slots[slot].base);
+  });
+
   function syncUI() {
     cashPill.textContent = "$" + (save.cash || 0);
     var anchored = state.boat.anchored;
@@ -152,13 +258,9 @@
     if (inBB) {
       btnUnanchor.textContent = "PULL IN";
       btnPet.textContent = "TWITCH";
-      if (pxDriveBadge) pxDriveBadge.classList.remove("hidden");
-      if (pxPetBadge) pxPetBadge.classList.remove("hidden");
     } else {
       btnUnanchor.textContent = "DRIVE";
       btnPet.innerHTML = '<span class="btn-icon">♥</span> PET';
-      if (pxDriveBadge) pxDriveBadge.classList.add("hidden");
-      if (pxPetBadge) pxPetBadge.classList.add("hidden");
     }
 
     // Buff pill (shows total big-fish boost when petted or toy equipped)
@@ -186,37 +288,31 @@
     hudPolaroid.classList.toggle("hidden", state.fishPhase !== "polaroid");
 
     btnPrimary.classList.remove("strike-pulse", "reel-mode");
-    if (pxCast) pxCast.classList.remove("strike-pulse");
-    var castBadgeText = "";
+    if (pxCast) pxCast.classList.toggle("strike-pulse", state.fishPhase === "strike");
+    var labels = {
+      idle: "HOLD: CAST",
+      casting: "RELEASE!",
+      bb_fly: "CASTING...",
+      bb_work: "HOLD: REEL",
+      strike: "SET HOOK!",
+      reeling: "HOLD: REEL"
+    };
     if (state.fishPhase === "polaroid") {
       btnPrimary.textContent = "KEEP +$" + (state.polaroidCatch ? state.polaroidCatch.cash : 0);
-      castBadgeText = btnPrimary.textContent;
-    } else if (state.fishPhase === "idle") {
-      btnPrimary.textContent = "HOLD: CAST";
-    } else if (state.fishPhase === "casting") {
-      btnPrimary.textContent = "RELEASE!";
-      castBadgeText = "RELEASE!";
-    } else if (state.fishPhase === "bb_fly") {
-      btnPrimary.textContent = "CASTING...";
-      castBadgeText = "CASTING...";
-    } else if (state.fishPhase === "bb_work") {
-      btnPrimary.textContent = "HOLD: REEL";
-      btnPrimary.classList.add("reel-mode");
-      castBadgeText = "HOLD: REEL";
-    } else if (state.fishPhase === "strike") {
-      btnPrimary.textContent = "SET HOOK!";
-      btnPrimary.classList.add("strike-pulse");
-      if (pxCast) pxCast.classList.add("strike-pulse");
-      castBadgeText = "SET HOOK!";
-    } else if (state.fishPhase === "reeling") {
-      btnPrimary.textContent = "HOLD: REEL";
-      btnPrimary.classList.add("reel-mode");
-      castBadgeText = "HOLD: REEL";
+    } else if (labels[state.fishPhase]) {
+      btnPrimary.textContent = labels[state.fishPhase];
     }
-    if (pxCastBadge) {
-      pxCastBadge.textContent = castBadgeText;
-      pxCastBadge.classList.toggle("hidden", !castBadgeText);
-    }
+    if (state.fishPhase === "strike") btnPrimary.classList.add("strike-pulse");
+    if (state.fishPhase === "bb_work" || state.fishPhase === "reeling") btnPrimary.classList.add("reel-mode");
+
+    var castAction = PIXEL_BUTTON_ART.castPhases[state.fishPhase] || PIXEL_BUTTON_ART.slots.cast.base;
+    var castLabel = state.fishPhase === "polaroid"
+      ? "Keep catch +$" + (state.polaroidCatch ? state.polaroidCatch.cash : 0)
+      : PIXEL_BUTTON_ART.images[castAction].label;
+    setPixelButton("anchor", "anchor");
+    setPixelButton("drive", inBB ? "pullin" : PIXEL_BUTTON_ART.slots.drive.base);
+    setPixelButton("cast", castAction, castLabel);
+    setPixelButton("pet", inBB ? "twitch" : PIXEL_BUTTON_ART.slots.pet.base);
   }
 
   // =========================================================================
@@ -816,6 +912,37 @@
     el.addEventListener("pointerleave", up);
   }
 
+  // A captured press survives image and size changes without releasing the line.
+  function bindPixelHoldButton(el, onDown, onUp) {
+    var active = null;
+    function finish(e) {
+      if (active === null) return;
+      if (e && typeof e.pointerId === "number" && e.pointerId !== active) return;
+      var id = active;
+      active = null;
+      el.classList.remove("pressed");
+      try { if (el.hasPointerCapture(id)) el.releasePointerCapture(id); } catch (err) {}
+      onUp();
+    }
+    el.addEventListener("pointerdown", function (e) {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      e.preventDefault();
+      if (active !== null) return;
+      active = e.pointerId;
+      try { el.setPointerCapture(e.pointerId); } catch (err) {}
+      AudioSFX.unlock();
+      el.classList.add("pressed");
+      onDown();
+    });
+    global.addEventListener("pointerup", finish);
+    global.addEventListener("pointercancel", finish);
+    el.addEventListener("lostpointercapture", function (e) {
+      // Ignore events originating from child nodes; the button owns the capture.
+      if (e.target === el) finish(e);
+    });
+    global.addEventListener("blur", function () { finish(null); });
+  }
+
   bindHoldButton(btnBoatLeft, function () { state.input.left = true; }, function () { state.input.left = false; });
   bindHoldButton(btnBoatRight, function () { state.input.right = true; }, function () { state.input.right = false; });
 
@@ -859,7 +986,7 @@
     });
   }
   if (pxCast) {
-    bindHoldButton(pxCast, function () {
+    bindPixelHoldButton(pxCast, function () {
       state.input.primary = true;
       startCast();
     }, function () {

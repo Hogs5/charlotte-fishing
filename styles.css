@@ -878,6 +878,8 @@ html, body {
 
 /* Artsy Pixel-Art Boat Controls Overlay */
 .pixel-controls {
+  --px-phone-scale: 2;
+  --px-desktop-scale: 3;
   display: none;
   position: absolute;
   left: 0;
@@ -1003,14 +1005,17 @@ body.boat-art-ready .hud-banner {
   transform: translateY(2px);
 }
 
-.px-btn.strike-pulse {
-  filter: drop-shadow(0 0 10px rgba(255, 190, 72, 0.95));
+.px-btn.strike-pulse,
+.px-btn.strike-pulse:hover {
+  filter: none;
+  outline: 2px solid #FFF4D2;
+  outline-offset: 2px;
   animation: pxPulse 0.4s ease-in-out infinite alternate;
 }
 
 @keyframes pxPulse {
-  from { transform: scale(1); }
-  to { transform: scale(1.06); }
+  from { transform: scale(1); outline-color: rgba(255, 244, 210, 0.35); }
+  to { transform: scale(1.03); outline-color: rgba(255, 244, 210, 1); }
 }
 
 .px-btn img {
@@ -1019,43 +1024,147 @@ body.boat-art-ready .hud-banner {
   pointer-events: none;
 }
 
-/* Phone (2x native pixel scale) */
-.px-btn .px-img-phone { display: block; }
-.px-btn .px-img-desktop { display: none; }
-.px-btn-drive .px-img-phone,
-.px-btn-anchor .px-img-phone { width: 120px; height: 44px; }
-.px-btn-cast .px-img-phone { width: 110px; height: 44px; }
-.px-btn-pet .px-img-phone { width: 94px; height: 44px; }
-
-.px-badge {
-  position: absolute;
-  bottom: calc(100% + 4px);
-  right: 2px;
-  background: rgba(16, 25, 30, 0.92);
-  color: #FFE4A3;
-  border: 1px solid var(--brass-bright);
-  border-radius: 4px;
-  padding: 2px 6px;
-  font-size: 9px;
-  font-weight: 900;
-  letter-spacing: 0.6px;
-  line-height: 1.2;
-  white-space: nowrap;
-  pointer-events: none;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+/* Size every button from its current image, preserving uniform pixel scaling. */
+.px-btn .px-img-phone {
+  display: block;
+  width: calc(var(--px-w, 55) * var(--px-phone-scale) * 1px);
+  height: calc(var(--px-h, 22) * var(--px-phone-scale) * 1px);
+}
+.px-btn .px-img-desktop {
+  display: none;
+  width: calc(var(--px-w, 40) * var(--px-desktop-scale) * 1px);
+  height: calc(var(--px-h, 16) * var(--px-desktop-scale) * 1px);
 }
 
-.px-btn.strike-pulse .px-badge {
-  background: #8E231F;
-  border-color: #FFE08A;
-  color: #FFF6D6;
+/* Let the new boat scene use the available desktop width. */
+body.boat-art-ready #app {
+  max-width: none;
+}
+body.boat-art-ready .viewport-frame {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+body.boat-art-ready #gameCanvas {
+  flex: none;
+}
+
+@media (min-width: 768px) and (pointer: fine) and (min-height: 501px) {
+  body.boat-art-ready #app {
+    padding: 6px 8px;
+    gap: 6px;
+  }
+  body.boat-art-ready .gba-tab,
+  body.boat-art-ready .gba-cash-pill {
+    padding-top: 7px;
+    padding-bottom: 7px;
+  }
+}
+
+/* Compact portrait phones */
+@media (max-width: 360px) and (orientation: portrait) {
+  body.boat-art-ready .hud-top-row {
+    top: 8px;
+    left: 8px;
+    right: 8px;
+    gap: 6px;
+  }
+  body.boat-art-ready .hud-cove-pill {
+    white-space: nowrap;
+    font-size: 9px;
+    letter-spacing: 0;
+    padding: 6px 7px;
+  }
+  body.boat-art-ready .hud-minimap-wrap {
+    width: 108px;
+    height: 29px;
+    flex-shrink: 0;
+  }
+  body.boat-art-ready .hud-banner {
+    top: 94px;
+    width: max-content;
+    max-width: calc(100% - 12px);
+    padding: 6px 8px;
+    font-size: 9px;
+    line-height: 1.25;
+    letter-spacing: 0;
+    text-align: center;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+  }
+  body.boat-art-ready .hud-strike-banner {
+    font-size: 11px;
+    letter-spacing: 0;
+    padding: 8px 10px;
+    max-width: calc(100% - 16px);
+    white-space: normal;
+    text-align: center;
+  }
+  body.boat-art-ready #app {
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+  body.boat-art-ready .gba-topbar {
+    gap: 3px;
+  }
+  body.boat-art-ready .gba-tab,
+  body.boat-art-ready .gba-cash-pill {
+    font-size: 10px;
+    letter-spacing: 0;
+    padding-left: 2px;
+    padding-right: 2px;
+  }
 }
 
 /* Landscape touch phones: compact D-pad + horizontal right buttons */
 @media (max-height: 500px) and (orientation: landscape) {
+  body.boat-art-ready #app {
+    padding-top: max(3px, env(safe-area-inset-top, 3px));
+    padding-bottom: max(3px, env(safe-area-inset-bottom, 3px));
+    padding-left: max(6px, env(safe-area-inset-left, 6px));
+    padding-right: max(6px, env(safe-area-inset-right, 6px));
+    gap: 3px;
+  }
+  body.boat-art-ready .gba-tab,
+  body.boat-art-ready .gba-cash-pill {
+    padding-top: 5px;
+    padding-bottom: 5px;
+    font-size: 11px;
+  }
+  body.boat-art-ready .hud-top-row {
+    top: 5px;
+    left: 8px;
+    right: 8px;
+    align-items: center;
+  }
+  body.boat-art-ready .hud-left-stack {
+    flex-direction: row;
+    align-items: center;
+    gap: 4px;
+  }
+  body.boat-art-ready .hud-cove-pill {
+    padding: 4px 8px;
+    font-size: 10px;
+    letter-spacing: 0.4px;
+    white-space: nowrap;
+  }
+  body.boat-art-ready .hud-buff-pill,
+  body.boat-art-ready .hud-lure-pill {
+    padding: 3px 6px;
+    font-size: 9px;
+    white-space: nowrap;
+  }
+  body.boat-art-ready .hud-minimap-wrap {
+    width: 112px;
+    height: 27px;
+  }
   .pixel-dpad {
     width: 84px;
     height: 84px;
+  }
+  .pixel-controls {
+    padding-bottom: max(6px, env(safe-area-inset-bottom, 6px));
   }
   .pixel-actions {
     flex-direction: row;
@@ -1063,15 +1172,28 @@ body.boat-art-ready .hud-banner {
     gap: 8px;
   }
   body.boat-art-ready .hud-banner {
-    top: 10px;
+    /* Keep the banner clear of landmark tops. */
     bottom: auto;
+    top: 52%;
+    padding: 4px 10px;
+    font-size: 10px;
+    letter-spacing: 0.3px;
+  }
+  body.boat-art-ready .hud-cast-wrap,
+  body.boat-art-ready .hud-reel-panel {
+    top: 36px;
+    bottom: auto;
+    padding: 4px 10px;
+    gap: 3px;
+  }
+  body.boat-art-ready .hud-strike-banner {
+    top: 36px;
+    bottom: auto;
+    padding: 4px 12px;
+    font-size: 12px;
   }
   .px-btn .px-img-phone { display: none; }
   .px-btn .px-img-desktop { display: block; }
-  .px-btn-drive .px-img-desktop,
-  .px-btn-anchor .px-img-desktop { width: 132px; height: 48px; }
-  .px-btn-cast .px-img-desktop { width: 120px; height: 48px; }
-  .px-btn-pet .px-img-desktop { width: 102px; height: 48px; }
 }
 
 /* Desktop (non-touch landscape): hide D-pad, compact horizontal bar matching Artsy's desktop mockup */
@@ -1086,15 +1208,177 @@ body.boat-art-ready .hud-banner {
   }
   .px-btn .px-img-phone { display: none; }
   .px-btn .px-img-desktop { display: block; }
-  .px-btn-drive .px-img-desktop,
-  .px-btn-anchor .px-img-desktop { width: 132px; height: 48px; }
-  .px-btn-cast .px-img-desktop { width: 120px; height: 48px; }
-  .px-btn-pet .px-img-desktop { width: 102px; height: 48px; }
 }
 
 @media (min-width: 1180px) and (pointer: fine) {
-  .px-btn-drive .px-img-desktop,
-  .px-btn-anchor .px-img-desktop { width: 176px; height: 64px; }
-  .px-btn-cast .px-img-desktop { width: 160px; height: 64px; }
-  .px-btn-pet .px-img-desktop { width: 136px; height: 64px; }
+  .pixel-controls {
+    --px-desktop-scale: 4;
+  }
+}
+
+/* Touch targets remain at least 44 CSS px tall without stretching the artwork. */
+.px-btn {
+  flex-shrink: 0;
+}
+@media (pointer: coarse), (max-width: 767px) {
+  .px-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+@media (orientation: portrait) {
+  .pixel-actions {
+    gap: 6px;
+  }
+}
+@media (max-width: 360px) and (orientation: portrait) {
+  .pixel-controls {
+    padding-left: 8px;
+    padding-right: 8px;
+    gap: 8px;
+  }
+}
+
+/* Landscape phones: stack touch actions at the right so wider buttons
+   leave the boat and D-pad unobstructed. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .pixel-actions {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+  }
+  .px-btn .px-img-phone { display: block; }
+  .px-btn .px-img-desktop { display: none; }
+  .px-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  body.boat-art-ready .hud-banner {
+    top: 5px;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) and (min-width: 768px) and (pointer: fine) {
+  .pixel-actions {
+    flex-direction: row;
+    align-items: flex-end;
+    gap: 10px;
+  }
+  .px-btn .px-img-phone { display: none; }
+  .px-btn .px-img-desktop { display: block; }
+}
+
+/* Fishing panels have an intrinsic height; never stretch them between top and bottom. */
+body.boat-art-ready .hud-cast-wrap,
+body.boat-art-ready .hud-reel-panel,
+body.boat-art-ready .hud-strike-banner {
+  top: 106px;
+  bottom: auto;
+  height: auto;
+}
+@media (min-width: 768px) and (pointer: fine) and (min-height: 501px) {
+  body.boat-art-ready .hud-cast-wrap,
+  body.boat-art-ready .hud-reel-panel,
+  body.boat-art-ready .hud-strike-banner {
+    top: 54px;
+    bottom: auto;
+  }
+}
+@media (max-width: 360px) and (orientation: portrait) {
+  body.boat-art-ready .hud-cast-wrap,
+  body.boat-art-ready .hud-reel-panel,
+  body.boat-art-ready .hud-strike-banner {
+    top: 94px;
+  }
+  body.boat-art-ready .hud-strike-banner {
+    width: max-content;
+    max-width: calc(100% - 16px);
+    white-space: nowrap;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  body.boat-art-ready .hud-cast-wrap,
+  body.boat-art-ready .hud-reel-panel,
+  body.boat-art-ready .hud-strike-banner {
+    top: 5px;
+    bottom: auto;
+    height: auto;
+  }
+  body.boat-art-ready .hud-reel-panel {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: min(330px, calc(100% - 300px));
+    min-width: min(250px, calc(100% - 24px));
+    gap: 8px;
+    padding: 4px 8px;
+  }
+  body.boat-art-ready .hud-reel-panel .hud-meter-row {
+    grid-template-columns: auto 1fr;
+    gap: 4px;
+  }
+  body.boat-art-ready .hud-cast-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: min(260px, calc(100% - 300px));
+    padding: 4px 8px;
+  }
+  body.boat-art-ready .hud-cast-label {
+    margin: 0;
+    white-space: nowrap;
+  }
+  body.boat-art-ready .hud-cast-wrap .hud-bar-track {
+    flex: 1;
+  }
+}
+body.boat-art-ready .viewport-frame:has(.hud-reel-panel:not(.hidden)) .hud-banner,
+body.boat-art-ready .viewport-frame:has(.hud-strike-banner:not(.hidden)) .hud-banner,
+body.boat-art-ready .viewport-frame:has(.hud-cast-wrap:not(.hidden)) .hud-banner {
+  display: none;
+}
+
+/* Landscape: temporary fishing and status messages share the top HUD row,
+   keeping landmark tops and the boat visible. */
+@media (max-height: 500px) and (orientation: landscape) {
+  body.boat-art-ready .hud-cast-wrap,
+  body.boat-art-ready .hud-reel-panel,
+  body.boat-art-ready .hud-strike-banner,
+  body.boat-art-ready .hud-banner {
+    top: 5px;
+    bottom: auto;
+    left: auto;
+    right: 8px;
+    transform: none;
+    height: auto;
+    max-width: calc(100% - 182px);
+  }
+  body.boat-art-ready .hud-reel-panel,
+  body.boat-art-ready .hud-cast-wrap {
+    width: min(380px, calc(100% - 182px));
+    min-width: 0;
+    padding: 3px 8px;
+  }
+  body.boat-art-ready .hud-strike-banner {
+    padding: 3px 10px;
+    font-size: 12px;
+    line-height: 1.2;
+    border-width: 2px;
+    animation: pxLandscapeStrike 0.4s ease-in-out infinite alternate;
+  }
+  body.boat-art-ready .hud-banner {
+    width: max-content;
+    font-size: 9px;
+    letter-spacing: 0;
+    padding: 5px 8px;
+    white-space: normal;
+    text-align: center;
+  }
+  body.boat-art-ready .viewport-frame:has(.hud-reel-panel:not(.hidden), .hud-strike-banner:not(.hidden), .hud-cast-wrap:not(.hidden), .hud-banner:not(.hidden)) .hud-minimap-wrap,
+  body.boat-art-ready .viewport-frame:has(.hud-reel-panel:not(.hidden), .hud-strike-banner:not(.hidden), .hud-cast-wrap:not(.hidden), .hud-banner:not(.hidden)) #hudBuff,
+  body.boat-art-ready .viewport-frame:has(.hud-reel-panel:not(.hidden), .hud-strike-banner:not(.hidden), .hud-cast-wrap:not(.hidden), .hud-banner:not(.hidden)) #hudLure {
+    visibility: hidden;
+  }
+}
+@keyframes pxLandscapeStrike {
+  from { outline: 2px solid rgba(255, 244, 210, 0); }
+  to { outline: 2px solid rgba(255, 244, 210, 0.9); }
 }

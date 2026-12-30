@@ -7,6 +7,7 @@
 
   // 5 Scenic Coastal Fishing Coves mapped to FishDB.LAKE_SPOTS species tables.
   // Depth is 0.0 (far waterline, close to shore) -> 1.0 (near waterline, deep water farthest from shore).
+  // These depth bands intentionally differ from the landmark sheet; Artsy explicitly allowed this swap.
   var COAST_SPOTS = [
     {
       id: "cypress",

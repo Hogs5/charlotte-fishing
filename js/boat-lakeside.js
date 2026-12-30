@@ -199,6 +199,8 @@
   LakesideBoatEngine.prototype.resize = function () {
     if (!this.assetsReady) {
       if (this.fallback) {
+        this.canvas.style.width = "";
+        this.canvas.style.height = "";
         this.fallback.resize();
         this.VW = this.fallback.VW;
         this.VH = this.fallback.VH;
@@ -208,57 +210,93 @@
       return;
     }
 
-    var rect = this.canvas.getBoundingClientRect();
-    var cssW = Math.max(160, rect.width || global.innerWidth || 390);
-    var cssH = Math.max(160, rect.height || global.innerHeight || 640);
+    var frame = this.canvas.parentElement;
+    var fr = frame ? frame.getBoundingClientRect() : this.canvas.getBoundingClientRect();
+    var cssW = Math.max(1, (frame ? fr.width - 2 * (parseFloat(global.getComputedStyle(frame).borderLeftWidth) || 0) : fr.width) || global.innerWidth || 390);
+    var cssH = Math.max(1, (frame ? fr.height - 2 * (parseFloat(global.getComputedStyle(frame).borderTopWidth) || 0) : fr.height) || global.innerHeight || 640);
     this.isPortrait = cssH > cssW;
 
+    var shortLandscape = !this.isPortrait && global.innerHeight <= 500;
+    var scale;
     if (this.isPortrait) {
-      // Base portrait spec: 195x422 @ 2x, horizonY=172, waterlines 204/264/330
-      var scaleP = Math.max(1, Math.round(cssW / 195));
-      var vwP = Math.max(160, Math.min(320, Math.round(cssW / scaleP)));
-      var vhP = Math.max(280, Math.min(422, Math.round(cssH / scaleP)));
-      // Keep sky <= 172 and water <= 250 so seamless tiles never run out
+      // Phone spec: 195x422. Keep enough width for the largest boat.
+      scale = Math.max(1, Math.round(cssW / 195));
+      if (cssW / scale < 176) scale = cssW / 176;
+      // Wider portrait tablets get a taller composition and more visible shoreline.
+      if (cssW / cssH > 0.62) {
+        scale = Math.min(scale, cssH / 340);
+      }
+      if (cssH / scale > 422) scale = cssH / 422;
+      if (cssW / scale > 360) scale = cssW / 360;
+    } else if (shortLandscape) {
+      // Short landscape screens need enough native height to show tall landmarks below the HUD.
+      scale = Math.min(2, cssH / 208);
+    } else {
+      // Desktop spec: 320x200. Fill the height at 200 native pixels and reveal
+      // any additional width uniformly, rather than stretching or adding side bars.
+      scale = cssH / 200;
+      if (cssW / scale < 320) {
+        // Prefer the spec width when height is relatively generous.
+        scale = cssW / 320;
+      }
+      if (cssH / scale > 422) scale = cssH / 422;
+    }
+
+    // Use one scale for both axes. Round inward so the canvas never overflows.
+    this.VW = Math.max(1, Math.floor(cssW / scale + 0.0001));
+    this.VH = Math.max(1, Math.floor(cssH / scale + 0.0001));
+    this.pixelScale = scale;
+    this.canvas.style.width = (this.VW * scale) + "px";
+    this.canvas.style.height = (this.VH * scale) + "px";
+
+    if (this.isPortrait) {
+      var vhP = this.VH;
       var hyP = Math.round(vhP * (172 / 422));
-      if (hyP > 172) hyP = 172;
+      hyP = Math.min(172, hyP);
       if (vhP - hyP > 250) hyP = vhP - 250;
-      this.pixelScale = scaleP;
-      this.VW = vwP;
-      this.VH = vhP;
       this.horizonY = hyP;
       var waterH = vhP - hyP;
-      // Leave clean room at bottom for touch D-pad & action buttons (about 70 native px)
-      var farP = hyP + Math.max(24, Math.round(waterH * 0.13));
-      var nearP = Math.min(vhP - 68, hyP + Math.round(waterH * 0.64));
-      if (nearP < farP + 56) nearP = Math.min(vhP - 40, farP + 56);
       this.waterlines = {
-        far: farP,
-        mid: Math.round((farP + nearP) * 0.5),
-        near: nearP
+        far: hyP + Math.round(waterH * (32 / 250)),
+        mid: 0,
+        near: Math.min(vhP - Math.ceil(156 / scale), hyP + Math.round(waterH * (158 / 250)))
       };
+      if (this.waterlines.near < this.waterlines.far + 32) {
+        this.waterlines.near = Math.min(vhP - 12, this.waterlines.far + 32);
+      }
     } else {
-      // Base desktop spec: 320x200 @ 4x, horizonY=84, waterlines 104/136/174
-      var scaleD = Math.max(1, Math.round(cssH / 200));
-      var vwD = Math.max(240, Math.min(480, Math.round(cssW / scaleD)));
-      var vhD = Math.max(168, Math.min(260, Math.round(cssH / scaleD)));
+      var vhD = this.VH;
       var hyD = Math.round(vhD * (84 / 200));
-      if (hyD < 80 && vhD >= 180) hyD = 80; // keeps Morgan Inlet pine tip inside frame
-      if (hyD > 172) hyD = 172;
+      if (vhD >= 180) hyD = Math.max(80, hyD);
+      if (shortLandscape) {
+        // Tallest landmark: Morgan Inlet extends 84 native pixels above the horizon
+        // without the desktop offset. Keep every landmark below the top HUD.
+        var hudBottom = 34;
+        if (frame) {
+          [".hud-top-row", ".hud-left-stack"].forEach(function (sel) {
+            var el = frame.querySelector(sel);
+            if (el) hudBottom = Math.max(hudBottom, el.getBoundingClientRect().bottom - fr.top);
+          });
+        }
+        hyD = Math.max(hyD, Math.ceil((hudBottom + 4) / scale) + 84);
+      }
+      hyD = Math.min(172, hyD);
       if (vhD - hyD > 250) hyD = vhD - 250;
-      this.pixelScale = scaleD;
-      this.VW = vwD;
-      this.VH = vhD;
       this.horizonY = hyD;
       var waterHD = vhD - hyD;
-      var farD = hyD + Math.max(16, Math.round(waterHD * 0.17));
-      var nearD = Math.min(vhD - 20, hyD + Math.round(waterHD * 0.78));
-      if (nearD < farD + 44) nearD = Math.min(vhD - 14, farD + 44);
       this.waterlines = {
-        far: farD,
-        mid: Math.round((farD + nearD) * 0.5),
-        near: nearD
+        far: hyD + Math.round(waterHD * (20 / 116)),
+        mid: 0,
+        near: hyD + Math.round(waterHD * (90 / 116))
       };
     }
+    if (!this.isPortrait && !shortLandscape && this.VH === 200) {
+      this.horizonY = 84;
+      this.waterlines = {far: 104, mid: 136, near: 174};
+    } else {
+      this.waterlines.mid = Math.round((this.waterlines.far + this.waterlines.near) * 0.5);
+    }
+
 
     if (this.canvas.width !== this.VW || this.canvas.height !== this.VH) {
       this.canvas.width = this.VW;
@@ -322,6 +360,58 @@
         gold: i % 2 === 0
       });
     }
+  };
+
+  // Keep bobbers and fish shadows clear of the on-screen controls.
+  LakesideBoatEngine.prototype._controlAvoider = function (boatX, dir) {
+    var cr = this.canvas.getBoundingClientRect();
+    var sx = cr.width / this.VW || 1;
+    var sy = cr.height / this.VH || 1;
+    var els = document.querySelectorAll("#pixelDpad, #pixelActions .px-btn");
+    var boxes = [];
+    for (var i = 0; i < els.length; i++) {
+      var r = els[i].getBoundingClientRect();
+      if (!r.width || !r.height) continue;
+      boxes.push({
+        left: (r.left - cr.left) / sx - 10,
+        right: (r.right - cr.left) / sx + 10,
+        top: (r.top - cr.top) / sy - 8,
+        bottom: (r.bottom - cr.top) / sy + 18
+      });
+    }
+    var W = this.VW;
+    return function (x, y) {
+      for (var pass = 0; pass < boxes.length; pass++) {
+        var changed = false;
+        for (var j = 0; j < boxes.length; j++) {
+          var b = boxes[j];
+          if (x <= b.left || x >= b.right || y <= b.top || y >= b.bottom) continue;
+          var edge = dir > 0 ? b.left : b.right;
+          // Find the nearest control edge across the whole control group on this side.
+          var controlTop = b.top;
+          var groupEdge = edge;
+          for (var k = 0; k < boxes.length; k++) {
+            var o = boxes[k];
+            if (y > o.top && y < o.bottom && (dir > 0 ? o.left > boatX : o.right < boatX)) {
+              groupEdge = dir > 0 ? Math.min(groupEdge, o.left) : Math.max(groupEdge, o.right);
+            }
+            if (x > o.left && x < o.right) controlTop = Math.min(controlTop, o.top);
+          }
+          var room = dir > 0 ? groupEdge - boatX : boatX - groupEdge;
+          var dy = y - controlTop;
+          var dx = Math.abs(x - groupEdge);
+          if (room >= 42 && dx <= Math.max(dy, 36)) {
+            x = dir > 0 ? Math.floor(groupEdge) : Math.ceil(groupEdge);
+          } else {
+            y = Math.floor(controlTop);
+          }
+          x = Math.max(10, Math.min(W - 10, x));
+          changed = true;
+        }
+        if (!changed) break;
+      }
+      return [x, y];
+    };
   };
 
   LakesideBoatEngine.prototype.hitTestCharlotte = function (clientX, clientY) {
@@ -503,9 +593,13 @@
       var castFrac = Math.max(0.10, Math.min(1, (298 - bb.lureY) / 206));
       var maxDist = this.isPortrait ? Math.min(72, W * 0.38) : Math.min(115, W * 0.38);
       var rawBobX = boatX + dir * Math.round((fw * 0.32) + castFrac * maxDist);
-      bobX = Math.max(10, Math.min(W - 10, rawBobX));
-      var rawBobY = waterlineY + Math.round(4 + castFrac * 12);
-      bobY = Math.max(hy + 10, Math.min(H - 16, rawBobY));
+      var avoidControls = this._controlAvoider(boatX, dir);
+      var targetBob = avoidControls(
+        Math.max(10, Math.min(W - 10, rawBobX)),
+        Math.max(hy + 10, Math.min(H - 16, waterlineY + Math.round(4 + castFrac * 12)))
+      );
+      bobX = targetBob[0];
+      bobY = targetBob[1];
 
       if (state.fishPhase === "bb_fly") {
         var ft = Math.min(1, bb.flyT);
@@ -518,8 +612,8 @@
       for (var fi = 0; fi < bb.fish.length; fi++) {
         var f = bb.fish[fi];
         var fDist = Math.max(0.06, Math.min(1.05, (298 - f.y) / 206));
-        var fx = Math.round(boatX + dir * ((fw * 0.30) + fDist * maxDist) + (f.x - 120) * 0.25);
-        var fy = Math.max(hy + 8, Math.min(H - 12, Math.round(waterlineY + 6 + fDist * 12 + Math.sin(f.phase) * 2)));
+        var fishPos = avoidControls(Math.round(boatX + dir * ((fw * 0.30) + fDist * maxDist) + (f.x - 120) * 0.25), Math.max(hy + 8, Math.min(H - 12, Math.round(waterlineY + 6 + fDist * 12 + Math.sin(f.phase) * 2))));
+        var fx = fishPos[0], fy = fishPos[1];
         ctx.save();
         ctx.globalAlpha = f.alert ? 0.85 : 0.55;
         ctx.drawImage(fishImg, fishFrame * 20, 0, 20, 10, fx - 10, fy - 5, 20, 10);
@@ -585,6 +679,8 @@
     } else {
       this.charlotteRect = { x: boatX + ax - (tr[0] + tr[2]), y: topLeftY + tr[1], w: tr[2], h: tr[3] };
     }
+
+    this.lastBobber = state.view === "bb" ? {x: bobX, y: bobY} : null;
 
     // 11. Fishing line, lure-tinted bobber & strike exclamation
     if (state.view === "bb" && state.bb) {
@@ -661,6 +757,7 @@
     }
 
     ctx.restore();
+
   };
 
   global.Boat2DPixelEngine = LakesideBoatEngine;
