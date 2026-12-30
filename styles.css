@@ -638,6 +638,8 @@ html, body {
   height: auto;
   display: block;
   cursor: pointer;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
 }
 
 .shack-hint {
