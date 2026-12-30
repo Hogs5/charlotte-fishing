@@ -438,6 +438,7 @@
   // MAIN UPDATE LOOP
   // =========================================================================
   function update(dt) {
+    if (global.TitleScreen && global.TitleScreen.isActive()) return;
     state.time += dt;
     if (state.shackPetAnim > 0) state.shackPetAnim = Math.max(0, state.shackPetAnim - dt);
 
@@ -932,6 +933,16 @@
 
   // Main RAF loop
   var lastTs = 0;
+  if (global.TitleScreen) {
+    global.TitleScreen.setStartHandler(function (userInitiated) {
+      state.input.left = false;
+      state.input.right = false;
+      state.input.primary = false;
+      lastTs = 0;
+      scene3d.resize();
+      if (userInitiated && global.AudioSFX) global.AudioSFX.unlock();
+    });
+  }
   function frame(ts) {
     var dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
     lastTs = ts;
