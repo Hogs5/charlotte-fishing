@@ -276,6 +276,25 @@
     });
   })();
 
+  loadMinimapArt();
+
+  (function loadToastFrames() {
+    var files = ["toast-frame.png", "toast-frame-accent.png"];
+    var remaining = files.length, failed = false;
+    files.forEach(function (file) {
+      var img = new Image();
+      img.onload = function () {
+        remaining--;
+        if (!remaining && !failed) {
+          document.body.classList.add("pixel-toast-ready");
+          scene3d.resize();
+        }
+      };
+      img.onerror = function () { failed = true; };
+      img.src = "assets/boat-scene/ui/hud/" + file + "?v=boat-art-v18-2";
+    });
+  })();
+
   (function loadHudFrames() {
     var files = [];
     ["small", "medium", "large"].forEach(function (size) {
@@ -292,7 +311,7 @@
         }
       };
       img.onerror = function () { failed = true; };
-      img.src = "assets/boat-scene/ui/hud/" + file + "?v=boat-art-v18-1";
+      img.src = "assets/boat-scene/ui/hud/" + file + "?v=boat-art-v18-2";
     });
   })();
 
@@ -567,10 +586,56 @@
   // =========================================================================
   // MINIMAP RENDERER (Crisp Brass-Framed Jordan Lake Radar)
   // =========================================================================
+  var minimapArt = {};
+  function loadMinimapArt() {
+    var names = ["minimap-frame", "minimap-marker-spot", "minimap-marker-active", "minimap-marker-boat"];
+    var loaded = {}, count = 0, failed = false;
+    names.forEach(function (name) {
+      var img = new Image();
+      img.onload = function () {
+        loaded[name] = img;
+        count++;
+        if (count === names.length && !failed) {
+          minimapArt = loaded;
+          document.body.classList.add("pixel-minimap-ready");
+          renderMinimap();
+          scene3d.resize();
+        }
+      };
+      img.onerror = function () { failed = true; };
+      img.src = "assets/boat-scene/ui/hud/" + name + ".png?v=boat-art-v18-2";
+    });
+  }
+
+  function drawMinimapFrame(w, h) {
+    var im = minimapArt["minimap-frame"];
+    // Remove the map pixels outside the chamfered corners.
+    miniCtx.clearRect(0, 0, 2, 1);
+    miniCtx.clearRect(0, 1, 1, 1);
+    miniCtx.clearRect(w - 2, 0, 2, 1);
+    miniCtx.clearRect(w - 1, 1, 1, 1);
+    miniCtx.clearRect(0, h - 1, 2, 1);
+    miniCtx.clearRect(0, h - 2, 1, 1);
+    miniCtx.clearRect(w - 2, h - 1, 2, 1);
+    miniCtx.clearRect(w - 1, h - 2, 1, 1);
+    var sx = [0, 3, 13, 16], sy = [0, 2, 10, 12];
+    var dx = [0, 3, w - 3, w], dy = [0, 2, h - 2, h];
+    for (var row = 0; row < 3; row++) {
+      for (var col = 0; col < 3; col++) {
+        if (row === 1 && col === 1) continue;
+        miniCtx.drawImage(im, sx[col], sy[row], sx[col + 1] - sx[col], sy[row + 1] - sy[row],
+          dx[col], dy[row], dx[col + 1] - dx[col], dy[row + 1] - dy[row]);
+      }
+    }
+  }
+
   function renderMinimap() {
     var w = minimapCanvas.width;
     var h = minimapCanvas.height;
     miniCtx.clearRect(0, 0, w, h);
+    var usePixelMap = !!minimapArt["minimap-frame"];
+    var previousSmoothing = miniCtx.imageSmoothingEnabled;
+    if (usePixelMap) miniCtx.imageSmoothingEnabled = false;
 
     // Shoreline band at top, 3 subtle lake depth bands below (shore -> mid -> deep)
     var shoreH = 7;
@@ -595,7 +660,11 @@
     var minX = Modes.BOUNDS.minX;
     var maxX = Modes.BOUNDS.maxX;
     function mapX(wx) { return ((wx - minX) / (maxX - minX)) * (w - 18) + 9; }
-    function mapY(d) { return shoreH + 3 + Math.max(0, Math.min(1, d)) * (waterH - 6); }
+    function mapY(d) {
+      // Keep the larger pixel markers entirely inside the bottom frame.
+      var range = waterH - (usePixelMap ? 8 : 6);
+      return shoreH + 3 + Math.max(0, Math.min(1, d)) * range;
+    }
 
     // 5 Coastal Cove spots plotted at (coastX, targetDepth) with forgiving depth-band ticks
     var spots = Modes.COAST_SPOTS;
@@ -612,19 +681,40 @@
       miniCtx.lineTo(sx, mapY(sp.depthMax));
       miniCtx.stroke();
 
-      miniCtx.beginPath();
-      miniCtx.arc(sx, sy, active ? 3.8 : 2.5, 0, Math.PI * 2);
-      miniCtx.fillStyle = active ? "rgba(94, 234, 212, 0.45)" : "rgba(255, 179, 71, 0.35)";
-      miniCtx.fill();
-      miniCtx.strokeStyle = active ? "#5EEAD4" : "#FFB347";
-      miniCtx.lineWidth = 1.2;
-      miniCtx.stroke();
+      if (usePixelMap) {
+        var spotMarker = minimapArt[active ? "minimap-marker-active" : "minimap-marker-spot"];
+        var spotAnchor = active ? 3 : 2;
+        miniCtx.drawImage(spotMarker, Math.round(sx) - spotAnchor, Math.round(sy) - spotAnchor);
+      } else {
+        miniCtx.beginPath();
+        miniCtx.arc(sx, sy, active ? 3.8 : 2.5, 0, Math.PI * 2);
+        miniCtx.fillStyle = active ? "rgba(94, 234, 212, 0.45)" : "rgba(255, 179, 71, 0.35)";
+        miniCtx.fill();
+        miniCtx.strokeStyle = active ? "#5EEAD4" : "#FFB347";
+        miniCtx.lineWidth = 1.2;
+        miniCtx.stroke();
+      }
     }
 
     // Skiff position marker plotted at (boat.x, boat.depth) facing left or right
     var bx = mapX(state.boat.x);
     var by = mapY(state.boat.depth);
     var dir = state.boat.facing || 1;
+    if (usePixelMap) {
+      var boatMarker = minimapArt["minimap-marker-boat"];
+      if (dir < 0) {
+        miniCtx.save();
+        miniCtx.translate(Math.round(bx) + 4, Math.round(by) - 3);
+        miniCtx.scale(-1, 1);
+        miniCtx.drawImage(boatMarker, 0, 0);
+        miniCtx.restore();
+      } else {
+        miniCtx.drawImage(boatMarker, Math.round(bx) - 3, Math.round(by) - 3);
+      }
+      drawMinimapFrame(w, h);
+      miniCtx.imageSmoothingEnabled = previousSmoothing;
+      return;
+    }
     miniCtx.save();
     miniCtx.translate(bx, by);
     miniCtx.beginPath();
@@ -887,6 +977,8 @@
 
   function openShack() {
     AudioSFX.unlock();
+    if (scene3d.clearPetHearts) scene3d.clearPetHearts();
+    else if (scene3d.hearts) scene3d.hearts.length = 0;
     state.shackOpen = true;
     shackModal.classList.remove("hidden");
     syncTopbar();
@@ -899,6 +991,8 @@
 
   function closeShack() {
     state.shackOpen = false;
+    if (scene3d.clearPetHearts) scene3d.clearPetHearts();
+    else if (scene3d.hearts) scene3d.hearts.length = 0;
     shackModal.classList.add("hidden");
     syncTopbar();
     renderMinimap();

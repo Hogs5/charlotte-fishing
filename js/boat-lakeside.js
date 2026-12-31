@@ -3,7 +3,7 @@
   "use strict";
 
   var LegacyEngine = global.Boat2DPixelEngine;
-  var VERSION = "boat-art-v18-1";
+  var VERSION = "boat-art-v18-2";
   var script = document.currentScript;
   var BASE = script && script.src
     ? new URL("../assets/boat-scene/", script.src).href
@@ -55,6 +55,12 @@
   }
 
   var anchorOffsets = null;
+
+  var PET_HEARTS = {
+    near: { lanes: [0, -17, 17], origin: [60, 31], speed: 10, sway: 1, height: 10, cellW: 15, cellH: 13, size: "Large" },
+    mid:  { lanes: [0, -12, 12], origin: [46, 22], speed: 8, sway: .75, height: 7, cellW: 11, cellH: 11, size: "Small" },
+    far:  { lanes: [-9, 9], origin: [34, 15], speed: 6, sway: .5, height: 7, cellW: 11, cellH: 11, size: "Small" }
+  };
 
   function LakesideBoatEngine(canvas) {
     this.canvas = canvas;
@@ -181,6 +187,11 @@
     loadOpt("phoneLowerWater", "layers/phone-lower-water-detail.png");
     loadOpt("phoneLowerWaterStrip", "layers/phone-lower-water-detail-strip.png");
     loadOpt("tabletLowerWater", "layers/tablet-lower-water-detail.png");
+    loadOpt("shorelineB", "layers/shoreline-tile-b.png");
+    loadOpt("petHeartSmall", "fx/pet-heart-small.png");
+    loadOpt("petHeartLarge", "fx/pet-heart-large.png");
+    loadOpt("petHeartSmallSheet", "fx/pet-heart-small-sheet.png");
+    loadOpt("petHeartLargeSheet", "fx/pet-heart-large-sheet.png");
 
     for (var li = 0; li < LURE_IDS.length; li++) {
       loadOpt("bobber_" + LURE_IDS[li], "fx/bobber-" + LURE_IDS[li] + ".png");
@@ -377,16 +388,27 @@
 
   LakesideBoatEngine.prototype.spawnPetHearts = function (count) {
     if (!this.assetsReady && this.fallback) { this.fallback.spawnPetHearts(count); return; }
-    var n = count || 5;
-    for (var i = 0; i < n; i++) {
+    var boat = this._heartBoat;
+    var tier = boat && PET_HEARTS[boat.depthTier] ? boat.depthTier : "mid";
+    var spec = PET_HEARTS[tier];
+    // A new pet replaces the entire previous burst, including hearts not yet visible.
+    this.hearts.length = 0;
+    for (var i = 0; i < spec.lanes.length; i++) {
       this.hearts.push({
-        ox: (Math.random() - 0.5) * 18,
-        oy: -4 - Math.random() * 6,
-        vy: -13 - Math.random() * 7,
-        life: 1.0 + Math.random() * 0.35,
-        maxLife: 1.35
+        spec: spec,
+        lane: spec.lanes[i],
+        jitterX: Math.floor(Math.random() * 3) - 1,
+        jitterY: Math.floor(Math.random() * 3) - 1,
+        age: -i * 0.18,
+        life: 1.2 + i * 0.18,
+        maxLife: 1.2
       });
     }
+  };
+
+  LakesideBoatEngine.prototype.clearPetHearts = function () {
+    this.hearts.length = 0;
+    if (this.fallback && this.fallback.hearts) this.fallback.hearts.length = 0;
   };
 
   LakesideBoatEngine.prototype.spawnCatchSparkles = function () {
@@ -602,11 +624,13 @@
       this.splashes[si].age += dt;
       if (this.splashes[si].age >= this.splashes[si].dur) this.splashes.splice(si, 1);
     }
+    this._heartBoat = bm;
+    if (state.shackOpen) this.hearts.length = 0;
     for (var hi = this.hearts.length - 1; hi >= 0; hi--) {
       var hrt = this.hearts[hi];
-      hrt.oy += hrt.vy * dt;
-      hrt.life -= dt;
-      if (hrt.life <= 0) this.hearts.splice(hi, 1);
+      hrt.age += dt;
+      hrt.life = 1.2 - hrt.age;
+      if (hrt.age >= 1.2 - 1e-9) this.hearts.splice(hi, 1);
     }
     for (var ki = this.sparkles.length - 1; ki >= 0; ki--) {
       var spk = this.sparkles[ki];
@@ -688,8 +712,15 @@
       }
     }
 
-    // 4. Shoreline (320x56, horizonSinkPx=6, parallax 0.50)
-    this._tileX(this.essential.shoreline, 0, 0, 320, 56, hy + 6 - 56, camX * 0.50);
+    // 4. Shoreline: alternate A and B by absolute world tile index.
+    var shoreScroll = Math.round(camX * 0.50);
+    var shoreIndex = Math.floor(shoreScroll / 320);
+    var shoreX = -(((shoreScroll % 320) + 320) % 320);
+    for (; shoreX < W; shoreX += 320, shoreIndex++) {
+      var shoreB = ((shoreIndex % 2) + 2) % 2 === 1;
+      var shoreImg = shoreB && this.optional.shorelineB ? this.optional.shorelineB : this.essential.shoreline;
+      ctx.drawImage(shoreImg, 0, 0, 320, 56, shoreX, hy + 6 - 56, 320, 56);
+    }
 
     // 5. Five Landmarks (parallax 0.50, aligned so reflections sit on water)
     var spots = global.Modes ? global.Modes.COAST_SPOTS : [];
@@ -1063,15 +1094,29 @@
       ctx.drawImage(this.essential.splash, sFrame * 24, 0, 24, 20, sScreenX - 12, splashY, 24, 20);
     }
 
-    // 13. Floating pixel pet hearts (fx/pet-heart.png, 9x8) above Charlotte
-    var heartImg = this.essential.petHeart;
-    var charCX = this.charlotteRect.x + this.charlotteRect.w * 0.5;
-    var charTopY = this.charlotteRect.y;
+    // 13. Staggered pet hearts in separate lanes, attached to the current boat.
     for (var hj = 0; hj < this.hearts.length; hj++) {
       var ht = this.hearts[hj];
+      if (ht.age < 0 || ht.age >= 1.2) continue;
+      var hs = ht.spec, htAge = ht.age;
+      var heartOriginX = dir > 0 ? hs.origin[0] : fw - hs.origin[0];
+      var heartX = Math.round(topLeftX + heartOriginX + dir * ht.lane + ht.jitterX +
+        hs.sway * Math.sin(2 * Math.PI * htAge / 1.2));
+      var heartY = Math.round(topLeftY + hs.origin[1] - 2 - hs.height / 2 + ht.jitterY -
+        hs.speed * htAge);
+      var heartSheet = this.optional["petHeart" + hs.size + "Sheet"];
+      var heartImg = this.optional["petHeart" + hs.size] || this.essential.petHeart;
       ctx.save();
-      ctx.globalAlpha = Math.min(1, (ht.life / ht.maxLife) * 1.5);
-      ctx.drawImage(heartImg, Math.round(charCX + ht.ox - 4), Math.round(charTopY + ht.oy - 4));
+      ctx.imageSmoothingEnabled = false;
+      ctx.globalAlpha = htAge < .8 ? 1 : Math.max(0, (1.2 - htAge) / .4);
+      if (heartSheet) {
+        var heartFrame = htAge < .08 ? 0 : htAge < .16 ? 1 : htAge < .24 ? 2 :
+          htAge < .9 ? 3 : htAge < 1.05 ? 4 : 5;
+        ctx.drawImage(heartSheet, heartFrame * hs.cellW, 0, hs.cellW, hs.cellH,
+          Math.round(heartX - hs.cellW / 2), Math.round(heartY - hs.cellH / 2), hs.cellW, hs.cellH);
+      } else {
+        ctx.drawImage(heartImg, Math.round(heartX - heartImg.width / 2), Math.round(heartY - heartImg.height / 2));
+      }
       ctx.restore();
     }
 
