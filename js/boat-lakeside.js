@@ -222,6 +222,8 @@
       // Phone spec: 195x422. Keep enough width for the largest boat.
       scale = Math.max(1, Math.round(cssW / 195));
       if (cssW / scale < 176) scale = cssW / 176;
+      // Give compact portrait phones a little more room for their HUD.
+      if (global.innerWidth <= 360) scale = Math.min(scale, cssW / 188);
       // Wider portrait tablets get a taller composition and more visible shoreline.
       if (cssW / cssH > 0.62) {
         scale = Math.min(scale, cssH / 340);
@@ -261,6 +263,22 @@
         mid: 0,
         near: Math.min(vhP - Math.ceil(156 / scale), hyP + Math.round(waterH * (158 / 250)))
       };
+      if (global.innerWidth <= 360 && frame) {
+        // Keep the compact HUD and banner above every landmark.
+        hyP = Math.max(hyP, Math.ceil(94 / scale) + 84);
+        this.horizonY = Math.min(172, hyP);
+        this.waterlines.far = this.horizonY + Math.max(16, Math.round((vhP - this.horizonY) * 0.12));
+
+        // Reserve room for the full three-button portrait stack, including shake.
+        var nearBelow = BOATS.near.size[1] - BOATS.near.anchor[1];
+        var controlsEl = document.getElementById("pixelControls");
+        var bottomPad = controlsEl ? (parseFloat(global.getComputedStyle(controlsEl).paddingBottom) || 10) : 10;
+        var stackH = 3 * 44 + 2 * 6;
+        this.waterlines.near = Math.min(
+          this.horizonY + Math.round((vhP - this.horizonY) * (158 / 250)),
+          Math.floor(vhP - (bottomPad + stackH + 10) / scale) - nearBelow
+        );
+      }
       if (this.waterlines.near < this.waterlines.far + 32) {
         this.waterlines.near = Math.min(vhP - 12, this.waterlines.far + 32);
       }
@@ -542,6 +560,21 @@
     var bSpec = BOATS[tier] || BOATS.mid;
     var waterlineY = this._waterlineForDepth(bm.depth);
     var boatX = Math.round(W * 0.5);
+    if (this.isPortrait && global.innerWidth <= 360) {
+      var smallCanvas = this.canvas.getBoundingClientRect();
+      var smallButtons = document.querySelectorAll("#pixelActions .px-btn, #pixelDpad");
+      for (var sb = 0; sb < smallButtons.length; sb++) {
+        var smallRect = smallButtons[sb].getBoundingClientRect();
+        if (!smallRect.width || !smallRect.height) continue;
+        var bl = (smallRect.left - smallCanvas.left) / this.pixelScale;
+        var brt = (smallRect.right - smallCanvas.left) / this.pixelScale;
+        var bxLeft = boatX - bSpec.anchor[0] + shakeX;
+        var bxRight = bxLeft + bSpec.size[0];
+        if (bxRight < bl || bxLeft > brt) continue;
+        var maxBottom = (smallRect.top - smallCanvas.top - 6) / this.pixelScale - Math.abs(shakeY);
+        waterlineY = Math.min(waterlineY, Math.floor(maxBottom - (bSpec.size[1] - bSpec.anchor[1])));
+      }
+    }
     this.lastSkiffX = boatX;
     this.lastSkiffY = waterlineY;
 
@@ -609,11 +642,31 @@
 
       var fishImg = this.essential.fishShadow;
       var fishFrame = Math.floor(time * 5) % 4;
+      var desktopButtons = [];
+      if (!this.isPortrait && global.innerHeight > 500) {
+        var canvasRect = this.canvas.getBoundingClientRect();
+        var buttonEls = document.querySelectorAll("#pixelActions .px-btn");
+        for (var bi = 0; bi < buttonEls.length; bi++) {
+          var br = buttonEls[bi].getBoundingClientRect();
+          if (!br.width || !br.height) continue;
+          desktopButtons.push({
+            left: (br.left - canvasRect.left) / this.pixelScale,
+            right: (br.right - canvasRect.left) / this.pixelScale,
+            top: (br.top - canvasRect.top) / this.pixelScale
+          });
+        }
+      }
       for (var fi = 0; fi < bb.fish.length; fi++) {
         var f = bb.fish[fi];
         var fDist = Math.max(0.06, Math.min(1.05, (298 - f.y) / 206));
         var fishPos = avoidControls(Math.round(boatX + dir * ((fw * 0.30) + fDist * maxDist) + (f.x - 120) * 0.25), Math.max(hy + 8, Math.min(H - 12, Math.round(waterlineY + 6 + fDist * 12 + Math.sin(f.phase) * 2))));
         var fx = fishPos[0], fy = fishPos[1];
+        for (var db = 0; db < desktopButtons.length; db++) {
+          var control = desktopButtons[db];
+          if (fx + 10 + shakeX > control.left - 4 && fx - 10 + shakeX < control.right + 4) {
+            fy = Math.min(fy, Math.floor(control.top - 5 - 8 / this.pixelScale - Math.abs(shakeY)));
+          }
+        }
         ctx.save();
         ctx.globalAlpha = f.alert ? 0.85 : 0.55;
         ctx.drawImage(fishImg, fishFrame * 20, 0, 20, 10, fx - 10, fy - 5, 20, 10);
@@ -758,6 +811,17 @@
 
     ctx.restore();
 
+    if (this.isPortrait && global.innerWidth <= 360 && this.canvas.parentElement) {
+      var smallFrame = this.canvas.parentElement;
+      var smallHud = smallFrame.querySelector(".hud-top-row");
+      if (smallHud) {
+        var smallTop = Math.ceil(smallHud.getBoundingClientRect().bottom - smallFrame.getBoundingClientRect().top -
+          (parseFloat(global.getComputedStyle(smallFrame).borderTopWidth) || 0) + 4);
+        if (smallFrame.style.getPropertyValue("--small-banner-top") !== smallTop + "px") {
+          smallFrame.style.setProperty("--small-banner-top", smallTop + "px");
+        }
+      }
+    }
   };
 
   global.Boat2DPixelEngine = LakesideBoatEngine;

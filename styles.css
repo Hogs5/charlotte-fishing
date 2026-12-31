@@ -1382,3 +1382,97 @@ body.boat-art-ready .viewport-frame:has(.hud-cast-wrap:not(.hidden)) .hud-banner
   from { outline: 2px solid rgba(255, 244, 210, 0); }
   to { outline: 2px solid rgba(255, 244, 210, 0.9); }
 }
+
+/* Compact portrait: keep status messages in the sky above tall landmarks. */
+@media (max-width: 360px) and (orientation: portrait) {
+  body.boat-art-ready .hud-top-row {
+    top: 6px;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) 108px;
+    align-items: center;
+    gap: 3px 4px;
+  }
+  body.boat-art-ready #hudCove {
+    grid-column: 1 / 3;
+    grid-row: 1;
+    justify-self: start;
+  }
+  body.boat-art-ready .hud-left-stack {
+    display: contents;
+  }
+  body.boat-art-ready #hudCove {
+    padding-top: 5px;
+    padding-bottom: 5px;
+  }
+  body.boat-art-ready .hud-minimap-wrap {
+    grid-column: 3;
+    grid-row: 1;
+    margin-left: auto;
+  }
+  body.boat-art-ready #hudBuff {
+    grid-column: 1;
+    grid-row: 2;
+    justify-self: start;
+  }
+  body.boat-art-ready #hudBuff.hidden + #hudLure {
+    grid-column: 1;
+  }
+
+  body.boat-art-ready #hudLure {
+    grid-column: 2 / 4;
+    grid-row: 2;
+    justify-self: start;
+  }
+  body.boat-art-ready #hudBuff,
+  body.boat-art-ready #hudLure {
+    padding: 3px 7px;
+    font-size: 9px;
+    letter-spacing: 0;
+  }
+  body.boat-art-ready #hudBanner {
+    top: var(--small-banner-top, 66px);
+    padding-top: 4px;
+    padding-bottom: 4px;
+    border-radius: 12px;
+  }
+  body.boat-art-ready .hud-strike-banner {
+    top: var(--small-banner-top, 66px);
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+}
+
+/* Keep the catch card inside very short landscape frames. */
+@media (max-height: 400px) and (orientation: landscape) {
+  .hud-polaroid-overlay {
+    padding: 8px;
+  }
+  .catch-polaroid-card {
+    width: min(210px, 86%);
+    max-height: 100%;
+    padding: 7px 8px 8px;
+  }
+  .catch-photo-frame {
+    margin-bottom: 5px;
+  }
+  .catch-species {
+    font-size: 13px;
+    line-height: 1.2;
+  }
+  .catch-measure {
+    font-size: 11px;
+    line-height: 1.2;
+    margin-top: 1px;
+  }
+  .catch-spot {
+    font-size: 9px;
+    line-height: 1.2;
+    margin-top: 1px;
+  }
+  .catch-cash {
+    margin-top: 5px;
+    padding: 3px 8px;
+    font-size: 12px;
+    line-height: 1.2;
+  }
+}

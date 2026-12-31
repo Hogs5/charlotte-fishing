@@ -357,6 +357,10 @@
     }
     if (state.fishPhase === "idle") {
       state.fishPhase = "casting";
+      state.boat.bannerTimer = 0;
+      state.boat.bannerMsg = "";
+      hudBanner.textContent = "";
+      hudBanner.classList.add("hidden");
       state.castPower = 0.12;
       state.castDir = 1;
       syncUI();
