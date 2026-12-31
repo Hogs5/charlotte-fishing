@@ -1090,7 +1090,60 @@
 
     ctx.restore();
 
-    if (this.isPortrait && global.innerWidth <= 360 && this.canvas.parentElement) {
+    // Fit desktop messages into the sky between the status labels and minimap.
+    if (this.canvas.parentElement) {
+      var msgFrame = this.canvas.parentElement;
+      var desktopLayout = !this.isPortrait && global.innerWidth >= 768 && global.innerHeight > 500;
+      var statusStack = msgFrame.querySelector(".hud-left-stack");
+      var mapEl = msgFrame.querySelector(".hud-minimap-wrap");
+      var messages = ["hudBanner", "hudCastWrap", "hudReelPanel", "hudStrikeBanner"]
+        .map(function (id) { return document.getElementById(id); }).filter(Boolean);
+      if (mapEl) mapEl.style.visibility = "";
+      messages.forEach(function (el) {
+        ["left", "width", "maxWidth"].forEach(function (prop) {
+          if (el.dataset.hudPositioned) el.style[prop] = "";
+        });
+        delete el.dataset.hudPositioned;
+      });
+      if (desktopLayout && statusStack && mapEl && document.body.classList.contains("boat-art-ready")) {
+        var frameBounds = msgFrame.getBoundingClientRect();
+        var frameBorderLeft = parseFloat(global.getComputedStyle(msgFrame).borderLeftWidth) || 0;
+        var leftEdge = statusStack.getBoundingClientRect().right - frameBounds.left - frameBorderLeft;
+        var mapBounds = mapEl.getBoundingClientRect();
+        var rightEdge = mapBounds.left - frameBounds.left - frameBorderLeft;
+        var farRight = mapBounds.right - frameBounds.left - frameBorderLeft;
+        var center = msgFrame.clientWidth / 2;
+        messages.forEach(function (el) {
+          var cs = global.getComputedStyle(el);
+          if (el.classList.contains("hidden") || cs.display === "none") return;
+          var naturalWidth = el.offsetWidth;
+          if (el.scrollWidth > el.clientWidth) naturalWidth = el.scrollWidth + 3;
+          var pulse = el.id === "hudStrikeBanner" ? naturalWidth * .025 : 0;
+          var gap = 8 + pulse;
+          var low = leftEdge + gap, high = rightEdge - gap;
+          if (center - naturalWidth / 2 >= low && center + naturalWidth / 2 <= high) return;
+          var available = high - low;
+          // If the banner or meters would become too narrow, temporarily give
+          // the message the minimap's space, as on short landscape screens.
+          var needed = el.id === "hudBanner" || el.id === "hudStrikeBanner" ? naturalWidth : 240;
+          if (available < needed) {
+            high = farRight - pulse;
+            available = high - low;
+            mapEl.style.visibility = "hidden";
+          }
+          var width = Math.min(naturalWidth, Math.max(1, available));
+          var messageCenter = (low + high) / 2;
+          el.style.left = Math.round(messageCenter * 100) / 100 + "px";
+          el.style.maxWidth = Math.floor(Math.max(1, available)) + "px";
+          if (el.id === "hudCastWrap" || el.id === "hudReelPanel") {
+            el.style.width = Math.floor(width) + "px";
+          }
+          el.dataset.hudPositioned = "1";
+        });
+      }
+    }
+
+    if ((this.isPortrait || !(global.innerHeight <= 500)) && this.canvas.parentElement) {
       var smallFrame = this.canvas.parentElement;
       var smallHud = smallFrame.querySelector(".hud-top-row");
       if (smallHud) {
@@ -1098,6 +1151,9 @@
           (parseFloat(global.getComputedStyle(smallFrame).borderTopWidth) || 0) + 4);
         if (smallFrame.style.getPropertyValue("--small-banner-top") !== smallTop + "px") {
           smallFrame.style.setProperty("--small-banner-top", smallTop + "px");
+        }
+        if (smallFrame.style.getPropertyValue("--hud-message-top") !== smallTop + "px") {
+          smallFrame.style.setProperty("--hud-message-top", smallTop + "px");
         }
       }
     }

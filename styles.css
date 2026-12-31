@@ -1860,3 +1860,140 @@ body.pixel-hud-ready #hudLure.hidden {
     min-height: 28px;
   }
 }
+
+/* Keep every HUD panel above the landmarks without changing the depth path. */
+@media (min-width: 768px) and (min-height: 501px) and (orientation: landscape) {
+  body.boat-art-ready .hud-top-row {
+    top: 3px;
+    align-items: flex-start;
+  }
+  body.boat-art-ready .hud-left-stack {
+    flex-direction: row;
+    align-items: center;
+    gap: 4px;
+  }
+  body.boat-art-ready.pixel-hud-ready #hudCove {
+    border-width: 6px;
+    border-image-source: url("assets/boat-scene/ui/hud/hud-frame-medium.png?v=boat-art-v18-1");
+    line-height: 1;
+  }
+  body.boat-art-ready.pixel-hud-ready #hudBuff,
+  body.boat-art-ready.pixel-hud-ready #hudLure {
+    line-height: 1;
+  }
+  body.boat-art-ready .hud-minimap-wrap {
+    height: 26px;
+    flex-shrink: 0;
+  }
+  body.boat-art-ready .hud-cast-wrap,
+  body.boat-art-ready .hud-reel-panel,
+  body.boat-art-ready .hud-strike-banner {
+    top: 3px;
+    bottom: auto;
+  }
+  body.boat-art-ready .hud-banner {
+    top: 3px;
+  }
+}
+
+@media (min-width: 361px) and (orientation: portrait) {
+  body.boat-art-ready .hud-top-row {
+    top: 4px;
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 3px 4px;
+  }
+  body.boat-art-ready .hud-left-stack {
+    display: contents;
+  }
+  body.boat-art-ready #hudCove {
+    grid-column: 1 / 4;
+    grid-row: 1;
+    justify-self: start;
+  }
+  body.boat-art-ready .hud-minimap-wrap {
+    grid-column: 4;
+    grid-row: 1;
+    margin-left: 0;
+    flex-shrink: 0;
+  }
+  body.boat-art-ready #hudBuff {
+    grid-column: 1;
+    grid-row: 2;
+    justify-self: start;
+  }
+  body.boat-art-ready #hudBuff.hidden + #hudLure {
+    grid-column: 1;
+  }
+  body.boat-art-ready #hudLure {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: start;
+  }
+}
+
+@media (orientation: portrait) {
+  body.boat-art-ready .hud-banner,
+  body.boat-art-ready .hud-cast-wrap,
+  body.boat-art-ready .hud-reel-panel,
+  body.boat-art-ready .hud-strike-banner {
+    top: var(--hud-message-top, 64px);
+    bottom: auto;
+  }
+}
+
+@media (min-width: 768px) and (min-height: 501px) and (orientation: landscape),
+       (orientation: portrait) {
+  body.boat-art-ready .hud-cast-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 8px;
+  }
+  body.boat-art-ready .hud-cast-wrap .hud-cast-label {
+    flex: 0 0 auto;
+    margin: 0;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  body.boat-art-ready .hud-cast-wrap .hud-bar-track {
+    flex: 1;
+    min-width: 0;
+    height: 8px;
+  }
+  body.boat-art-ready .hud-reel-panel {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    padding: 4px 8px;
+  }
+  body.boat-art-ready .hud-reel-panel .hud-meter-row {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 4px;
+  }
+  body.boat-art-ready .hud-reel-panel .hud-bar-track {
+    height: 8px;
+  }
+  body.boat-art-ready .hud-strike-banner {
+    padding: 4px 10px;
+    font-size: 12px;
+    line-height: 1.2;
+  }
+}
+@media (min-width: 1180px) and (min-height: 501px) and (orientation: landscape) {
+  body.boat-art-ready .hud-cast-wrap,
+  body.boat-art-ready .hud-reel-panel {
+    width: 380px;
+  }
+}
+@media (max-width: 360px) and (orientation: portrait) {
+  body.boat-art-ready .hud-banner {
+    padding-top: 2px;
+    padding-bottom: 2px;
+    line-height: 1.15;
+  }
+  body.boat-art-ready .hud-reel-panel {
+    padding: 4px 6px;
+  }
+}
