@@ -225,7 +225,7 @@
       scale = Math.max(1, Math.round(cssW / 195));
       if (cssW / scale < 176) scale = cssW / 176;
       // Give compact portrait phones a little more room for their HUD.
-      if (global.innerWidth <= 360) scale = Math.min(scale, cssW / 188);
+      if (global.innerWidth <= 360) scale = Math.min(scale, cssW / 204);
       // Wider portrait tablets get a taller composition and more visible shoreline.
       if (cssW / cssH > 0.62 && global.innerWidth > 360) {
         scale = Math.min(scale, cssH / 340);
@@ -269,17 +269,15 @@
         // Keep the compact HUD and banner above every landmark.
         hyP = Math.max(hyP, Math.ceil(94 / scale) + 84);
         this.horizonY = Math.min(172, hyP);
-        this.waterlines.far = this.horizonY + Math.max(16, Math.round((vhP - this.horizonY) * 0.12));
+        // Start close to shore and use the available water down to the controls.
+        this.waterlines.far = this.horizonY + 7;
 
         // Reserve room for the full three-button portrait stack, including shake.
         var nearBelow = BOATS.near.size[1] - BOATS.near.anchor[1];
         var controlsEl = document.getElementById("pixelControls");
         var bottomPad = controlsEl ? (parseFloat(global.getComputedStyle(controlsEl).paddingBottom) || 10) : 10;
         var stackH = 3 * 44 + 2 * 6;
-        this.waterlines.near = Math.min(
-          this.horizonY + Math.round((vhP - this.horizonY) * (158 / 250)),
-          Math.floor(vhP - (bottomPad + stackH + 10) / scale) - nearBelow
-        );
+        this.waterlines.near = Math.floor(vhP - (bottomPad + stackH + 8) / scale) - nearBelow;
       }
       if (this.waterlines.near < this.waterlines.far + 32) {
         this.waterlines.near = Math.min(vhP - 12, this.waterlines.far + 32);
@@ -317,6 +315,28 @@
       this.waterlines.mid = Math.round((this.waterlines.far + this.waterlines.near) * 0.5);
     }
 
+
+    if (!this.isPortrait && !shortLandscape && frame && global.innerWidth >= 768) {
+      // Keep the full height of every desktop landmark below the status banner,
+      // regardless of where the landmark appears as the boat moves.
+      var desktopBanner = document.getElementById("hudBanner");
+      var bannerBottom = 31;
+      if (desktopBanner) {
+        var bannerRect = desktopBanner.getBoundingClientRect();
+        if (bannerRect.height > 0) {
+          bannerBottom = bannerRect.bottom - fr.top - (parseFloat(global.getComputedStyle(frame).borderTopWidth) || 0);
+        }
+      }
+      // Use at least 28 CSS px so the horizon remains stable while banners change.
+      bannerBottom = Math.max(28, bannerBottom);
+      var morganAbove = LANDMARKS.morgan.size[1] - LANDMARKS.morgan.sink - LANDMARKS.morgan.desktopYOffset;
+      var requiredHorizon = Math.ceil((bannerBottom + 6) / scale) + morganAbove + 1;
+      if (requiredHorizon > this.horizonY) {
+        this.horizonY = requiredHorizon;
+        this.waterlines.far = Math.max(this.waterlines.far, requiredHorizon + 16);
+        this.waterlines.mid = Math.round((this.waterlines.far + this.waterlines.near) * 0.5);
+      }
+    }
 
     if (this.canvas.width !== this.VW || this.canvas.height !== this.VH) {
       this.canvas.width = this.VW;
@@ -456,6 +476,45 @@
     }
   };
 
+  LakesideBoatEngine.prototype._sceneControlRects = function () {
+    var cr = this.canvas.getBoundingClientRect();
+    var sx = cr.width / this.VW || this.pixelScale;
+    var sy = cr.height / this.VH || this.pixelScale;
+    var els = document.querySelectorAll("#pixelActions .px-btn, #pixelDpad");
+    var result = [];
+    for (var i = 0; i < els.length; i++) {
+      var r = els[i].getBoundingClientRect();
+      if (!r.width || !r.height) continue;
+      result.push({
+        left: (r.left - cr.left) / sx,
+        right: (r.right - cr.left) / sx,
+        top: (r.top - cr.top) / sy,
+        bottom: (r.bottom - cr.top) / sy
+      });
+    }
+    return result;
+  };
+
+  // Move a rendered sprite above any control beneath it, allowing for screen shake.
+  LakesideBoatEngine.prototype._aboveControls = function (left, top, width, height, shakeX, shakeY, gap) {
+    var controls = this._frameControls || this._sceneControlRects();
+    var clearance = (gap === undefined ? 6 : gap) / this.pixelScale;
+    var y = top;
+    for (var pass = 0; pass < controls.length; pass++) {
+      var changed = false;
+      for (var i = 0; i < controls.length; i++) {
+        var c = controls[i];
+        if (left + width + shakeX <= c.left || left + shakeX >= c.right) continue;
+        if (y + height + shakeY > c.top - clearance && y + shakeY < c.bottom) {
+          y = Math.min(y, Math.floor(c.top - clearance - Math.abs(shakeY) - height));
+          changed = true;
+        }
+      }
+      if (!changed) break;
+    }
+    return y;
+  };
+
   LakesideBoatEngine.prototype._waterlineForDepth = function (depth) {
     var d = Math.max(0, Math.min(1, typeof depth === "number" ? depth : 0.5));
     return Math.round(this.waterlines.far + d * (this.waterlines.near - this.waterlines.far));
@@ -578,6 +637,7 @@
       ctx.drawImage(lmImg, lx, ly);
     }
 
+    this._frameControls = null;
     // 6. Subtle hotspot shimmer ring on water at the spot's depth band
     for (var cj = 0; cj < spots.length; cj++) {
       var cs = spots[cj];
@@ -588,7 +648,9 @@
       var rf = Math.floor(time * 4 + cj) % 4;
       ctx.save();
       ctx.globalAlpha = isCur ? 0.55 : 0.24;
-      ctx.drawImage(this.essential.ripple, rf * 28, 0, 28, 12, hsX - 14, hsY - 6, 28, 12);
+      this._frameControls = this._frameControls || this._sceneControlRects();
+      var hotRippleY = this._aboveControls(hsX - 14, hsY - 6, 28, 12, shakeX, shakeY, 8);
+      ctx.drawImage(this.essential.ripple, rf * 28, 0, 28, 12, hsX - 14, hotRippleY, 28, 12);
       ctx.restore();
     }
 
@@ -597,23 +659,47 @@
     var bSpec = BOATS[tier] || BOATS.mid;
     var waterlineY = this._waterlineForDepth(bm.depth);
     var boatX = Math.round(W * 0.5);
-    if (this.isPortrait && global.innerWidth <= 360) {
-      var smallCanvas = this.canvas.getBoundingClientRect();
-      var smallButtons = document.querySelectorAll("#pixelActions .px-btn, #pixelDpad");
-      for (var sb = 0; sb < smallButtons.length; sb++) {
-        var smallRect = smallButtons[sb].getBoundingClientRect();
-        if (!smallRect.width || !smallRect.height) continue;
-        var bl = (smallRect.left - smallCanvas.left) / this.pixelScale;
-        var brt = (smallRect.right - smallCanvas.left) / this.pixelScale;
-        var bxLeft = boatX - bSpec.anchor[0] + shakeX;
-        var bxRight = bxLeft + bSpec.size[0];
-        if (bxRight < bl || bxLeft > brt) continue;
-        var maxBottom = (smallRect.top - smallCanvas.top - 6) / this.pixelScale - Math.abs(shakeY);
-        waterlineY = Math.min(waterlineY, Math.floor(maxBottom - (bSpec.size[1] - bSpec.anchor[1])));
+    this._frameControls = this._sceneControlRects();
+    var frameEffectsControls = this._frameControls;
+    // Reserve the fishing controls while cruising too, so dropping anchor
+    // does not shift the boat when the third control appears.
+    var anchorControl = document.getElementById("pxAnchor");
+    if (anchorControl && !anchorControl.classList.contains("hidden")) {
+      var reserveIds = ["pxAnchor", "pxDrive", "pxCast"];
+      var reserved = reserveIds.map(function (id) {
+        var el = document.getElementById(id);
+        return {el: el, hidden: el ? el.classList.contains("hidden") : false};
+      });
+      try {
+        reserved.forEach(function (item) {
+          if (item.el) item.el.classList.toggle("hidden", item.el.id === "pxAnchor");
+        });
+        this._frameControls = frameEffectsControls.concat(this._sceneControlRects());
+      } finally {
+        reserved.forEach(function (item) {
+          if (item.el) item.el.classList.toggle("hidden", item.hidden);
+        });
       }
     }
+    // Fit the depth path above the controls at every viewport, preserving
+    // continuous travel instead of flattening the deepest part of the path.
+    var nearSpec = BOATS.near;
+    var nearTop = this.waterlines.near - nearSpec.anchor[1];
+    var safeNearTop = this._aboveControls(boatX - nearSpec.anchor[0] - Math.abs(shakeX),
+      nearTop, nearSpec.size[0] + 2 * Math.abs(shakeX), nearSpec.size[1], 0, shakeY, 6);
+    if (safeNearTop < nearTop) {
+      var safeNear = safeNearTop + nearSpec.anchor[1];
+      var depthFrac = Math.max(0, Math.min(1, typeof bm.depth === "number" ? bm.depth : 0.5));
+      if (safeNear > this.waterlines.far) {
+        waterlineY = Math.round(this.waterlines.far + depthFrac * (safeNear - this.waterlines.far));
+      }
+    }
+    var safeBoatTop = this._aboveControls(boatX - bSpec.anchor[0] - Math.abs(shakeX),
+      waterlineY - bSpec.anchor[1], bSpec.size[0] + 2 * Math.abs(shakeX), bSpec.size[1], 0, shakeY, 6);
+    waterlineY = Math.min(safeBoatTop + bSpec.anchor[1], H - (bSpec.size[1] - bSpec.anchor[1]));
     this.lastSkiffX = boatX;
     this.lastSkiffY = waterlineY;
+    this._frameControls = frameEffectsControls;
 
     var moving = !bm.anchored && (Math.abs(bm.speed) > 1.5 || Math.abs(bm.depthSpeed) > 0.015);
     var boatState = "cruising";
@@ -670,6 +756,10 @@
       );
       bobX = targetBob[0];
       bobY = targetBob[1];
+      // Keep the bobber and the splash and ripples around it above the controls.
+      var bobSafeTop = this._aboveControls(bobX - 16, bobY - 16,
+        32, 32, shakeX, shakeY, 8);
+      bobY = bobSafeTop + 16;
 
       if (state.fishPhase === "bb_fly") {
         var ft = Math.min(1, bb.flyT);
@@ -716,7 +806,8 @@
       var rip = this.ripples[rj];
       var rScreenX = Math.round(W * 0.5 + (rip.wx - camX) * 0.85);
       var rFrame = Math.min(3, Math.floor((rip.age / rip.dur) * 4));
-      ctx.drawImage(this.essential.ripple, rFrame * 28, 0, 28, 12, rScreenX - 14, Math.round(rip.y) - 6, 28, 12);
+      var rippleY = this._aboveControls(rScreenX - 14, Math.round(rip.y) - 6, 28, 12, shakeX, shakeY, 8);
+      ctx.drawImage(this.essential.ripple, rFrame * 28, 0, 28, 12, rScreenX - 14, rippleY, 28, 12);
     }
 
     // 10. Draw Wake, Boat, Toy & Outfit inside facing flip transform
@@ -818,7 +909,8 @@
       var spl = this.splashes[sj];
       var sScreenX = Math.round(W * 0.5 + (spl.wx - camX) * 0.85);
       var sFrame = Math.min(5, Math.floor((spl.age / spl.dur) * 6));
-      ctx.drawImage(this.essential.splash, sFrame * 24, 0, 24, 20, sScreenX - 12, Math.round(spl.y) - 14, 24, 20);
+      var splashY = this._aboveControls(sScreenX - 12, Math.round(spl.y) - 14, 24, 20, shakeX, shakeY, 8);
+      ctx.drawImage(this.essential.splash, sFrame * 24, 0, 24, 20, sScreenX - 12, splashY, 24, 20);
     }
 
     // 13. Floating pixel pet hearts (fx/pet-heart.png, 9x8) above Charlotte

@@ -1595,7 +1595,8 @@ body.boat-art-ready .viewport-frame:has(.hud-cast-wrap:not(.hidden)) .hud-banner
   }
 }
 
-@media (min-width: 768px) and (min-height: 501px) and (orientation: landscape) and (pointer: fine) {
+@media (min-width: 768px) and (min-height: 501px) and (orientation: landscape) and (pointer: fine),
+       (max-height: 500px) and (orientation: landscape) {
   #app .gba-topbar.pixel-topbar {
     --tb-s: 4;
     gap: 4px;
@@ -1635,4 +1636,78 @@ body.boat-art-ready .viewport-frame:has(.hud-cast-wrap:not(.hidden)) .hud-banner
 @media (max-width: 419px) {
  #app .gba-topbar.pixel-topbar > .gba-tab:hover { color: rgba(248, 232, 200, 255); }
  #app .gba-topbar.pixel-topbar > .gba-tab.active:hover { color: rgba(255, 228, 163, 255); }
+}
+
+/* Smaller integer scales preserve Artsy's pixel frames while returning space
+   to the scene. Draw the outer frame behind the tabs so unused inner border
+   space does not increase the height of the bar. */
+@media (min-width: 768px) and (min-height: 501px) and (orientation: landscape) and (pointer: fine),
+       (max-height: 500px) and (orientation: landscape) {
+  #app .gba-topbar.pixel-topbar {
+    --tb-s: 3;
+    position: relative;
+    z-index: 10;
+    isolation: isolate;
+    height: 62px;
+    border-width: 0;
+    border-image: none;
+    padding: 7px;
+    font-size: 14px;
+  }
+  #app .gba-topbar.pixel-topbar::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    border: solid transparent;
+    border-width: calc(3px * var(--tb-s));
+    border-image-source: url("assets/boat-scene/ui/topbar/frame-9slice-desktop.png?v=boat-art-v18");
+    border-image-slice: 3 fill;
+    border-image-repeat: stretch;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
+  #app .gba-topbar.pixel-topbar > * {
+    font-size: 14px;
+  }
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  #app .gba-topbar.pixel-topbar {
+    --tb-s: 2;
+    height: 40px;
+    padding: 4px;
+    gap: 8px;
+  }
+  #app .gba-topbar.pixel-topbar > *,
+  #app .gba-topbar.pixel-topbar > .topbar-dynamic,
+  #app .gba-topbar.pixel-topbar > #btnShack.active,
+  #app .gba-topbar.pixel-topbar > #btnAlbum.active {
+    position: relative;
+    min-height: 32px;
+    font-size: 11px;
+  }
+  #app .gba-topbar.pixel-topbar > .gba-tab::after {
+    content: "";
+    position: absolute;
+    left: -4px;
+    right: -4px;
+    top: 50%;
+    height: 46px;
+    transform: translateY(-50%);
+    touch-action: manipulation;
+  }
+}
+
+/* Desktop: move status banners to the top edge, above tall landmarks. */
+@media (min-width: 768px) and (min-height: 501px) and (orientation: landscape) {
+  body.boat-art-ready #hudBanner,
+  body.boat-art-ready .hud-banner {
+    top: 6px;
+    bottom: auto;
+    padding-top: 3px;
+    padding-bottom: 3px;
+    line-height: 1.15;
+  }
 }
