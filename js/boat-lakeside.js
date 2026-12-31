@@ -3,7 +3,7 @@
   "use strict";
 
   var LegacyEngine = global.Boat2DPixelEngine;
-  var VERSION = "boat-art-v18";
+  var VERSION = "boat-art-v18-1";
   var script = document.currentScript;
   var BASE = script && script.src
     ? new URL("../assets/boat-scene/", script.src).href
@@ -53,6 +53,8 @@
       ctx.fillRect(p[0], p[1], 1, 1);
     }
   }
+
+  var anchorOffsets = null;
 
   function LakesideBoatEngine(canvas) {
     this.canvas = canvas;
@@ -177,6 +179,8 @@
     }
 
     loadOpt("phoneLowerWater", "layers/phone-lower-water-detail.png");
+    loadOpt("phoneLowerWaterStrip", "layers/phone-lower-water-detail-strip.png");
+    loadOpt("tabletLowerWater", "layers/tablet-lower-water-detail.png");
 
     for (var li = 0; li < LURE_IDS.length; li++) {
       loadOpt("bobber_" + LURE_IDS[li], "fx/bobber-" + LURE_IDS[li] + ".png");
@@ -515,6 +519,47 @@
     return y;
   };
 
+  // Reuse the rope and anchor pixels already painted into the delivered sprite.
+  LakesideBoatEngine.prototype._anchorArtwork = function (tier, boatState, frameIdx) {
+    if (["anchored", "casting", "reeling", "petted"].indexOf(boatState) < 0) return null;
+    var key = tier + "_" + boatState + "_" + frameIdx;
+    this._anchorCache = this._anchorCache || {};
+    if (this._anchorCache[key]) return this._anchorCache[key];
+    var spec = BOATS[tier] || BOATS.mid;
+    var fw = spec.size[0], fh = spec.size[1];
+    var image = this.essential["boat_" + tier + "_" + boatState];
+    if (!image) return null;
+    try {
+      var c = document.createElement("canvas");
+      c.width = fw;
+      c.height = fh;
+      var g = c.getContext("2d");
+      g.drawImage(image, frameIdx * fw, 0, fw, fh, 0, 0, fw, fh);
+      var data = g.getImageData(0, 0, fw, fh);
+      var pixels = [], hull = new Uint8Array(fw * fh);
+      for (var y = 0; y < fh; y++) {
+        for (var x = 0; x < fw; x++) {
+          var i = (y * fw + x) * 4;
+          var r = data.data[i], gr = data.data[i + 1], b = data.data[i + 2], a = data.data[i + 3];
+          hull[y * fw + x] = a ? 1 : 0;
+          var rope = (r === 214 && gr === 186 && b === 138) || (r === 122 && gr === 86 && b === 52);
+          var anchor = (r === 48 && gr === 46 && b === 52) ||
+            (tier === "far" && y >= fh - 3 && x >= fw - 7 && r === 92 && gr === 90 && b === 98);
+          if (a === 255 && x >= Math.floor(fw * .80) && y >= Math.floor(fh * .43) && (rope || anchor)) {
+            pixels.push([x, y]);
+          } else {
+            data.data[i + 3] = 0;
+          }
+        }
+      }
+      g.putImageData(data, 0, 0);
+      this._anchorCache[key] = {canvas: c, pixels: pixels, hull: hull};
+      return this._anchorCache[key];
+    } catch (err) {
+      return null;
+    }
+  };
+
   LakesideBoatEngine.prototype._waterlineForDepth = function (depth) {
     var d = Math.max(0, Math.min(1, typeof depth === "number" ? depth : 0.5));
     return Math.round(this.waterlines.far + d * (this.waterlines.near - this.waterlines.far));
@@ -586,10 +631,13 @@
     var wf = Math.floor(time * 5) % 8;
     this._tileX(this.essential.water, (wf % 4) * 320, Math.floor(wf / 4) * 250, 320, 250, hy, camX * 0.85);
 
-    // Optional portrait-phone detail, drawn once behind the boat.
+    // Optional portrait lower-water detail, drawn behind the boat.
     // Use the authored origin when it fits. Actual phone canvases can be shorter
     // or narrower than 195x422 because the navigation bar occupies screen space.
-    var lowerWater = this.optional.phoneLowerWater;
+    var isTablet = global.innerWidth >= 600;
+    var lowerWater = isTablet
+      ? (this.optional.tabletLowerWater || this.optional.phoneLowerWater)
+      : (this.optional.phoneLowerWaterStrip || this.optional.phoneLowerWater);
     if (lowerWater && this.isPortrait) {
       var waterRect = this.canvas.getBoundingClientRect();
       var waterScaleX = waterRect.width / W || this.pixelScale;
@@ -610,14 +658,33 @@
         var reservedTop = (controlsRect.bottom - lowerPad - (3 * 44 + 2 * 6) - waterRect.top) / waterScaleY;
         controlTopY = Math.min(controlTopY, reservedTop);
       }
-      var detailX = 0, detailY = 0;
+      var detailY = 0;
       var detailMarginY = Math.ceil(4 / waterScaleY);
       var maxDetailBottom = Math.floor(controlTopY) - detailMarginY - Math.abs(shakeY);
-      if (188 + shakeX > W) detailX = W - 188 - shakeX;
-      if (3 + detailX + shakeX < 0) detailX = -3 - shakeX;
       if (365 + shakeY > maxDetailBottom) detailY = maxDetailBottom - 365 - shakeY;
-      if (W >= 185 && 334 + detailY + shakeY > hy + 8) {
-        ctx.drawImage(lowerWater, detailX, detailY);
+      if (334 + detailY + shakeY > hy + 8) {
+        if (lowerWater === this.optional.phoneLowerWaterStrip) {
+          // Repeat the seamless phone strip across the full portrait width.
+          for (var stripX = 0; stripX < W; stripX += lowerWater.naturalWidth) {
+            ctx.drawImage(lowerWater, stripX, detailY);
+          }
+        } else if (lowerWater === this.optional.tabletLowerWater) {
+          if (W >= 360) {
+            ctx.drawImage(lowerWater, 0, detailY);
+          } else {
+            // The tablet canvas is narrower than the 360 px artwork. Join its
+            // left and right halves at their original pixel size so the reeds
+            // remain at both edges without distorting the art.
+            var leftHalf = Math.floor(W / 2);
+            var rightHalf = W - leftHalf;
+            ctx.drawImage(lowerWater, 0, 0, leftHalf, 422, 0, detailY, leftHalf, 422);
+            ctx.drawImage(lowerWater, 360 - rightHalf, 0, rightHalf, 422, leftHalf, detailY, rightHalf, 422);
+          }
+        } else {
+          var fallbackWaterX = Math.min(0, W - 188 - shakeX);
+          if (3 + fallbackWaterX + shakeX < 0) fallbackWaterX = -3 - shakeX;
+          ctx.drawImage(lowerWater, fallbackWaterX, detailY);
+        }
       }
     }
 
@@ -761,11 +828,82 @@
         32, 32, shakeX, shakeY, 8);
       bobY = bobSafeTop + 16;
 
+      var anchorArt = this._anchorArtwork(tier, boatState, frameIdx);
+      var anchorClear = null;
+      if (anchorArt) {
+        // Close casts and late reeling can put the bobber directly over the
+        // anchor rope. Move only those bobbers to nearby clear water.
+        var art = anchorArt;
+        var overRope = function (x, y) {
+          for (var n = 0; n < art.pixels.length; n++) {
+            var pt = art.pixels[n];
+            var px = dir > 0 ? topLeftX + pt[0] : boatX + ax - 1 - pt[0];
+            var py = topLeftY + pt[1];
+            if (px >= x - 5 && px < x + 5 && py >= y - 6 && py < y + 5) return true;
+          }
+          return false;
+        };
+        var findClearWater = function (engine) {
+          if (!overRope(bobX, bobY)) return;
+          var best = null, bestScore = Infinity;
+          var controls = engine._sceneControlRects();
+          if (!anchorOffsets) {
+            anchorOffsets = [];
+            for (var oy = -20; oy <= 20; oy++) {
+              for (var ox = -28; ox <= 28; ox++) {
+                anchorOffsets.push({ox: ox, oy: oy, score: Math.abs(ox) + Math.abs(oy) * 1.15 + (ox < 0 ? 8 : 0)});
+              }
+            }
+            anchorOffsets.sort(function (a, b) { return a.score - b.score; });
+          }
+          for (var oi = 0; oi < anchorOffsets.length; oi++) {
+            var dx = anchorOffsets[oi].ox * dir, dy = anchorOffsets[oi].oy;
+              var nx = bobX + dx, ny = bobY + dy;
+              if (nx < 10 || nx > W - 10 || ny - 5 < 0 || ny + 4 >= H) continue;
+              if (engine._aboveControls(nx - 16, ny - 16, 32, 32, shakeX, shakeY, 8) !== ny - 16) continue;
+              // Avoid pushing the bobber into a control beside it.
+              var blocked = false;
+              for (var ci = 0; ci < controls.length; ci++) {
+                var ctl = controls[ci];
+                if (nx + 4 + shakeX > ctl.left && nx - 4 + shakeX < ctl.right &&
+                    ny + 4 + shakeY > ctl.top && ny - 5 + shakeY < ctl.bottom) {
+                  blocked = true;
+                  break;
+                }
+              }
+              if (blocked || overRope(nx, ny)) continue;
+              for (var yy = ny - 5; yy < ny + 4 && !blocked; yy++) {
+                var ly = yy - topLeftY;
+                if (ly < 0 || ly >= fh) continue;
+                for (var xx = nx - 4; xx < nx + 4; xx++) {
+                  var lx = dir > 0 ? xx - topLeftX : boatX + ax - 1 - xx;
+                  if (lx >= 0 && lx < fw && art.hull[ly * fw + lx]) {
+                    blocked = true;
+                    break;
+                  }
+                }
+              }
+              if (!blocked) {
+                best = [nx, ny];
+                break;
+              }
+          }
+          if (best) {
+            bobX = best[0];
+            bobY = best[1];
+          }
+        };
+        findClearWater(this);
+        anchorClear = findClearWater;
+      }
+
       if (state.fishPhase === "bb_fly") {
         var ft = Math.min(1, bb.flyT);
         bobX = Math.round(rodTipX + (bobX - rodTipX) * ft);
         bobY = Math.round(rodTipY + (bobY - rodTipY) * ft - Math.sin(ft * Math.PI) * 26);
       }
+
+      if (anchorClear && state.fishPhase === "bb_fly") anchorClear(this);
 
       var fishImg = this.essential.fishShadow;
       var fishFrame = Math.floor(time * 5) % 4;
@@ -902,6 +1040,18 @@
         ctx.fillRect(bobX, lineEndY - 16, 2, 5);
         ctx.fillRect(bobX, lineEndY - 8, 2, 2);
       }
+    }
+
+    // Keep the painted anchor rope and anchor visible when fishing effects cross them.
+    if (state.view === "bb" && state.bb && anchorArt) {
+      ctx.save();
+      if (dir < 0) {
+        ctx.translate(boatX, 0);
+        ctx.scale(-1, 1);
+        ctx.translate(-boatX, 0);
+      }
+      ctx.drawImage(anchorArt.canvas, topLeftX, topLeftY);
+      ctx.restore();
     }
 
     // 12. Water splashes (fx/splash-sheet.png, 24x20, 6f @ 10fps, anchor [12, 14])

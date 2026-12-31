@@ -259,7 +259,7 @@
   (function loadTopbar() {
     var names = ["frame-9slice", "tab-active", "tab-album", "tab-boat-active", "tab-boat", "tab-cash", "tab-idle", "tab-sfx", "tab-shack"];
     var files = [];
-    names.forEach(function (n) { files.push(n + ".png", n + "-desktop.png"); });
+    names.forEach(function (n) { files.push(n + ".png", n + "-desktop.png", n + "-compact-desktop.png", n + "-compact-landscape.png"); });
     var remaining = files.length, failed = false;
     files.forEach(function (file) {
       var img = new Image();
@@ -272,7 +272,27 @@
         }
       };
       img.onerror = function () { failed = true; };
-      img.src = "assets/boat-scene/ui/topbar/" + file + "?v=boat-art-v18";
+      img.src = "assets/boat-scene/ui/topbar/" + file + "?v=boat-art-v18-1";
+    });
+  })();
+
+  (function loadHudFrames() {
+    var files = [];
+    ["small", "medium", "large"].forEach(function (size) {
+      files.push("hud-frame-" + size + ".png", "hud-frame-" + size + "-highlight.png");
+    });
+    var remaining = files.length, failed = false;
+    files.forEach(function (file) {
+      var img = new Image();
+      img.onload = function () {
+        remaining--;
+        if (!remaining && !failed) {
+          document.body.classList.add("pixel-hud-ready");
+          scene3d.resize();
+        }
+      };
+      img.onerror = function () { failed = true; };
+      img.src = "assets/boat-scene/ui/hud/" + file + "?v=boat-art-v18-1";
     });
   })();
 
