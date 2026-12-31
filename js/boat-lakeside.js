@@ -3,7 +3,7 @@
   "use strict";
 
   var LegacyEngine = global.Boat2DPixelEngine;
-  var VERSION = "f5220da31c";
+  var VERSION = "boat-art-v18";
   var script = document.currentScript;
   var BASE = script && script.src
     ? new URL("../assets/boat-scene/", script.src).href
@@ -176,6 +176,8 @@
       img.src = self._url(rel);
     }
 
+    loadOpt("phoneLowerWater", "layers/phone-lower-water-detail.png");
+
     for (var li = 0; li < LURE_IDS.length; li++) {
       loadOpt("bobber_" + LURE_IDS[li], "fx/bobber-" + LURE_IDS[li] + ".png");
     }
@@ -225,7 +227,7 @@
       // Give compact portrait phones a little more room for their HUD.
       if (global.innerWidth <= 360) scale = Math.min(scale, cssW / 188);
       // Wider portrait tablets get a taller composition and more visible shoreline.
-      if (cssW / cssH > 0.62) {
+      if (cssW / cssH > 0.62 && global.innerWidth > 360) {
         scale = Math.min(scale, cssH / 340);
       }
       if (cssH / scale > 422) scale = cssH / 422;
@@ -524,6 +526,41 @@
     // 3. Animated Water (320x250, 8f @ 5fps, parallax 0.85, starts at horizonY)
     var wf = Math.floor(time * 5) % 8;
     this._tileX(this.essential.water, (wf % 4) * 320, Math.floor(wf / 4) * 250, 320, 250, hy, camX * 0.85);
+
+    // Optional portrait-phone detail, drawn once behind the boat.
+    // Use the authored origin when it fits. Actual phone canvases can be shorter
+    // or narrower than 195x422 because the navigation bar occupies screen space.
+    var lowerWater = this.optional.phoneLowerWater;
+    if (lowerWater && this.isPortrait) {
+      var waterRect = this.canvas.getBoundingClientRect();
+      var waterScaleX = waterRect.width / W || this.pixelScale;
+      var waterScaleY = waterRect.height / H || this.pixelScale;
+      var waterControls = document.querySelectorAll("#pixelDpad, #pixelActions .px-btn");
+      var controlTopY = H;
+      for (var wc = 0; wc < waterControls.length; wc++) {
+        var waterControl = waterControls[wc].getBoundingClientRect();
+        if (!waterControl.width || !waterControl.height) continue;
+        controlTopY = Math.min(controlTopY, (waterControl.top - waterRect.top) / waterScaleY);
+      }
+      // Reserve the full three-button stack so starting to fish does not move
+      // the water detail or cover it.
+      var lowerControls = document.getElementById("pixelControls");
+      if (lowerControls) {
+        var lowerPad = parseFloat(global.getComputedStyle(lowerControls).paddingBottom) || 10;
+        var controlsRect = lowerControls.getBoundingClientRect();
+        var reservedTop = (controlsRect.bottom - lowerPad - (3 * 44 + 2 * 6) - waterRect.top) / waterScaleY;
+        controlTopY = Math.min(controlTopY, reservedTop);
+      }
+      var detailX = 0, detailY = 0;
+      var detailMarginY = Math.ceil(4 / waterScaleY);
+      var maxDetailBottom = Math.floor(controlTopY) - detailMarginY - Math.abs(shakeY);
+      if (188 + shakeX > W) detailX = W - 188 - shakeX;
+      if (3 + detailX + shakeX < 0) detailX = -3 - shakeX;
+      if (365 + shakeY > maxDetailBottom) detailY = maxDetailBottom - 365 - shakeY;
+      if (W >= 185 && 334 + detailY + shakeY > hy + 8) {
+        ctx.drawImage(lowerWater, detailX, detailY);
+      }
+    }
 
     // 4. Shoreline (320x56, horizonSinkPx=6, parallax 0.50)
     this._tileX(this.essential.shoreline, 0, 0, 320, 56, hy + 6 - 56, camX * 0.50);

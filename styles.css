@@ -1476,3 +1476,163 @@ body.boat-art-ready .viewport-frame:has(.hud-cast-wrap:not(.hidden)) .hud-banner
     line-height: 1.2;
   }
 }
+
+/* Artsy square pixel top bar. Phone art is 2x; desktop art is 4x. */
+#app .gba-topbar.pixel-topbar {
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  max-width: none;
+  padding: 0;
+  border-style: solid;
+  border-color: transparent;
+  border-width: 6px;
+  border-image-source: url("assets/boat-scene/ui/topbar/frame-9slice.png?v=boat-art-v18");
+  border-image-slice: 3 fill;
+  border-image-repeat: stretch;
+  border-radius: 0;
+  background: transparent;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  --tb-s: 2;
+  --tb-idle: url("assets/boat-scene/ui/topbar/tab-idle.png?v=boat-art-v18");
+  --tb-active: url("assets/boat-scene/ui/topbar/tab-active.png?v=boat-art-v18");
+}
+
+#app .gba-topbar.pixel-topbar > * {
+  --tb-art: none;
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  width: calc(var(--tb-w) * var(--tb-s) * 1px);
+  height: calc(var(--tb-h, 22) * var(--tb-s) * 1px);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  border-image: none;
+  background: var(--tb-art) center / 100% 100% no-repeat;
+  box-shadow: none;
+  color: transparent;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0;
+  line-height: 1;
+  text-shadow: none;
+  white-space: nowrap;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  transition: none;
+  transform: none;
+}
+#app .gba-topbar.pixel-topbar #tabBoat { --tb-w: 33; --tb-art: url("assets/boat-scene/ui/topbar/tab-boat-active.png?v=boat-art-v18"); }
+#app .gba-topbar.pixel-topbar #btnShack { --tb-w: 39; --tb-art: url("assets/boat-scene/ui/topbar/tab-shack.png?v=boat-art-v18"); }
+#app .gba-topbar.pixel-topbar #btnAlbum { --tb-w: 39; --tb-art: url("assets/boat-scene/ui/topbar/tab-album.png?v=boat-art-v18"); }
+#app .gba-topbar.pixel-topbar #cashPill { --tb-w: 32; --tb-art: url("assets/boat-scene/ui/topbar/tab-cash.png?v=boat-art-v18"); }
+#app .gba-topbar.pixel-topbar #btnSfx { --tb-w: 41; --tb-art: url("assets/boat-scene/ui/topbar/tab-sfx.png?v=boat-art-v18"); }
+#app .gba-topbar.pixel-topbar #tabBoat:not(.active) { --tb-art: url("assets/boat-scene/ui/topbar/tab-boat.png?v=boat-art-v18"); }
+
+#app .gba-topbar.pixel-topbar > .topbar-dynamic,
+#app .gba-topbar.pixel-topbar > #btnShack.active,
+#app .gba-topbar.pixel-topbar > #btnAlbum.active {
+  width: auto;
+  min-width: calc(var(--tb-w) * var(--tb-s) * 1px);
+  padding: 0 2px;
+  border: solid transparent;
+  border-width: calc(3px * var(--tb-s));
+  border-image-source: var(--tb-idle);
+  border-image-slice: 3 fill;
+  border-image-repeat: stretch;
+  background: transparent;
+  color: rgba(248, 232, 200, 255);
+}
+#app .gba-topbar.pixel-topbar > .gba-tab.active:is(#btnShack, #btnAlbum) {
+  border-image-source: var(--tb-active);
+  color: rgba(255, 228, 163, 255);
+}
+
+@media (max-width: 419px) {
+  #app .gba-topbar.pixel-topbar {
+    display: grid;
+    grid-template-columns: minmax(0, 33fr) minmax(0, 39fr) minmax(0, 39fr) minmax(0, 34fr) minmax(0, 45fr);
+    gap: 3px;
+  }
+  #app .gba-topbar.pixel-topbar > *,
+  #app .gba-topbar.pixel-topbar > .topbar-dynamic,
+  #app .gba-topbar.pixel-topbar > #btnShack.active,
+  #app .gba-topbar.pixel-topbar > #btnAlbum.active {
+    width: 100%;
+    min-width: 0;
+    padding: 0;
+    border: solid transparent;
+    border-width: 6px;
+    border-image-source: var(--tb-idle);
+    border-image-slice: 3 fill;
+    border-image-repeat: stretch;
+    background: transparent;
+    color: rgba(248, 232, 200, 255);
+    font-size: 10px;
+    font-weight: 700;
+  }
+  #app .gba-topbar.pixel-topbar > .gba-tab.active {
+    border-image-source: var(--tb-active);
+    color: rgba(255, 228, 163, 255);
+  }
+}
+@media (max-width: 350px) {
+  #app .gba-topbar.pixel-topbar {
+    gap: 2px;
+  }
+  #app .gba-topbar.pixel-topbar > *,
+  #app .gba-topbar.pixel-topbar > .topbar-dynamic {
+    font-size: 9px;
+  }
+}
+
+@media (min-width: 768px) and (min-height: 501px) and (orientation: landscape) and (pointer: fine) {
+  #app .gba-topbar.pixel-topbar {
+    --tb-s: 4;
+    gap: 4px;
+    border-width: 12px;
+    border-image-source: url("assets/boat-scene/ui/topbar/frame-9slice-desktop.png?v=boat-art-v18");
+    --tb-idle: url("assets/boat-scene/ui/topbar/tab-idle-desktop.png?v=boat-art-v18");
+    --tb-active: url("assets/boat-scene/ui/topbar/tab-active-desktop.png?v=boat-art-v18");
+  }
+  #app .gba-topbar.pixel-topbar > * {
+    --tb-h: 16;
+    font-size: 16px;
+  }
+  #app .gba-topbar.pixel-topbar #tabBoat { --tb-w: 31; --tb-art: url("assets/boat-scene/ui/topbar/tab-boat-active-desktop.png?v=boat-art-v18"); }
+  #app .gba-topbar.pixel-topbar #btnShack { --tb-w: 37; --tb-art: url("assets/boat-scene/ui/topbar/tab-shack-desktop.png?v=boat-art-v18"); }
+  #app .gba-topbar.pixel-topbar #btnAlbum { --tb-w: 37; --tb-art: url("assets/boat-scene/ui/topbar/tab-album-desktop.png?v=boat-art-v18"); }
+  #app .gba-topbar.pixel-topbar #cashPill { --tb-w: 26; --tb-art: url("assets/boat-scene/ui/topbar/tab-cash-desktop.png?v=boat-art-v18"); }
+  #app .gba-topbar.pixel-topbar #btnSfx { --tb-w: 39; --tb-art: url("assets/boat-scene/ui/topbar/tab-sfx-desktop.png?v=boat-art-v18"); }
+  #app .gba-topbar.pixel-topbar #tabBoat:not(.active) { --tb-art: url("assets/boat-scene/ui/topbar/tab-boat-desktop.png?v=boat-art-v18"); }
+}
+@media (min-width: 900px) and (min-height: 501px) and (orientation: landscape) and (pointer: fine) {
+  #app .gba-topbar.pixel-topbar { gap: 8px; }
+}
+
+#app .gba-topbar.pixel-topbar > .gba-tab:hover {
+  color: transparent;
+}
+#app .gba-topbar.pixel-topbar > .gba-tab:active {
+  transform: none;
+}
+#app .gba-topbar.pixel-topbar > .gba-tab:focus-visible {
+  outline: 2px solid rgba(255, 228, 163, 255);
+  outline-offset: -2px;
+}
+
+#app .gba-topbar.pixel-topbar > .topbar-dynamic:hover { color: rgba(248, 232, 200, 255); }
+#app .gba-topbar.pixel-topbar > :is(#btnShack, #btnAlbum).active:hover { color: rgba(255, 228, 163, 255); }
+@media (max-width: 419px) {
+ #app .gba-topbar.pixel-topbar > .gba-tab:hover { color: rgba(248, 232, 200, 255); }
+ #app .gba-topbar.pixel-topbar > .gba-tab.active:hover { color: rgba(255, 228, 163, 255); }
+}

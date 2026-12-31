@@ -242,8 +242,43 @@
     if (pixelButtons[slot]) setPixelButton(slot, PIXEL_BUTTON_ART.slots[slot].base);
   });
 
+  // Artsy's labeled tabs are used at their natural width. Dynamic labels use
+  // the unlabeled nine-slice tabs so changing cash and mute states stay readable.
+  var topbar = document.querySelector(".gba-topbar");
+  function syncTopbar() {
+    var active = state.shackOpen ? btnShack : (!albumModal.classList.contains("hidden") ? btnAlbum : tabBoat);
+    [tabBoat, btnShack, btnAlbum].forEach(function (tab) {
+      tab.classList.toggle("active", tab === active);
+      setButtonAttr(tab, "aria-pressed", tab === active ? "true" : "false");
+    });
+    cashPill.classList.toggle("topbar-dynamic", cashPill.textContent !== "$25");
+    btnSfx.classList.toggle("topbar-dynamic", btnSfx.textContent !== "SFX:ON");
+    setButtonAttr(btnSfx, "aria-label", btnSfx.textContent);
+    setButtonAttr(btnSfx, "aria-pressed", btnSfx.classList.contains("muted") ? "false" : "true");
+  }
+  (function loadTopbar() {
+    var names = ["frame-9slice", "tab-active", "tab-album", "tab-boat-active", "tab-boat", "tab-cash", "tab-idle", "tab-sfx", "tab-shack"];
+    var files = [];
+    names.forEach(function (n) { files.push(n + ".png", n + "-desktop.png"); });
+    var remaining = files.length, failed = false;
+    files.forEach(function (file) {
+      var img = new Image();
+      img.onload = function () {
+        remaining--;
+        if (!remaining && !failed) {
+          topbar.classList.add("pixel-topbar");
+          syncTopbar();
+          if (typeof scene3d !== "undefined" && scene3d && scene3d.resize) scene3d.resize();
+        }
+      };
+      img.onerror = function () { failed = true; };
+      img.src = "assets/boat-scene/ui/topbar/" + file + "?v=boat-art-v18";
+    });
+  })();
+
   function syncUI() {
     cashPill.textContent = "$" + (save.cash || 0);
+    syncTopbar();
     var anchored = state.boat.anchored;
     var inBB = state.view === "bb";
 
@@ -834,6 +869,7 @@
     AudioSFX.unlock();
     state.shackOpen = true;
     shackModal.classList.remove("hidden");
+    syncTopbar();
     shackMsg.textContent = "TAP CHARLOTTE TO PET • TOYS BOOST BIG FISH!";
     renderShackShop();
     var s3 = ensureShack3D();
@@ -844,6 +880,7 @@
   function closeShack() {
     state.shackOpen = false;
     shackModal.classList.add("hidden");
+    syncTopbar();
     renderMinimap();
     scene3d.updateAndRender(0.016, state, save);
     syncUI();
@@ -889,10 +926,12 @@
       }
     }
     albumModal.classList.remove("hidden");
+    syncTopbar();
   }
 
   function closeAlbum() {
     albumModal.classList.add("hidden");
+    syncTopbar();
   }
 
   // =========================================================================
@@ -1170,6 +1209,7 @@
     var m = AudioSFX.toggleMute();
     btnSfx.textContent = m ? "SFX:OFF" : "SFX:ON";
     btnSfx.classList.toggle("muted", m);
+    syncTopbar();
   });
 
   global.addEventListener("resize", function () {
